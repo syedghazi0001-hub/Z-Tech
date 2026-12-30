@@ -55,7 +55,7 @@ export default function AmcPage({ plans = [], areas = [], navigate }) {
             <ShieldCheck className="w-4 h-4" />
             Annual Maintenance Contracts
           </div>
-          <SectionHeading>Annual Maintenance Plans</SectionHeading>
+          <SectionHeading>All Packages & Annual Plans</SectionHeading>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-16">

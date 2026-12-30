@@ -6,7 +6,7 @@ const EDITABLE_KEYS = [
   'topbar_text', 'footer_credit',
   'hero_headline', 'hero_subtext',
   'services_heading',
-  'instagram_url', 'facebook_url', 'tiktok_url', 'youtube_url',
+  'instagram_url', 'google_reviews_url', 'facebook_url', 'tiktok_url', 'youtube_url',
   'linkedin_url', 'twitter_url', 'snapchat_url'
 ];
 

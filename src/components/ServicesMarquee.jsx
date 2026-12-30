@@ -9,8 +9,8 @@ export default function ServicesMarquee({ services, navigate }) {
   return (
     <SmartMarquee
       items={services}
-      loop={false}
-      autoScroll={false}
+      loop={true}
+      autoScroll={true}
       globalKeyboard
       ariaLabel="Featured technical services"
       itemKey={(s, idx) => `${s.slug}-${idx}`}

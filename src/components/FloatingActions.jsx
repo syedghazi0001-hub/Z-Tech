@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowUp, ShieldCheck } from 'lucide-react';
+import React from 'react';
+import { CalendarCheck2, ShieldCheck } from 'lucide-react';
 import { buildWaLink } from '../lib/api.js';
 
 function WhatsAppLogo({ className = 'w-7 h-7' }) {
@@ -11,14 +11,6 @@ function WhatsAppLogo({ className = 'w-7 h-7' }) {
 }
 
 export default function FloatingActions({ settings, navigate }) {
-  const [showTop, setShowTop] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => setShowTop(window.scrollY > 360);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
   const waHref = buildWaLink(
     settings.whatsapp_raw,
     `Hello ${settings.company_name || 'ZH Technical Expert'}, I need maintenance service in Dubai.`
@@ -26,11 +18,12 @@ export default function FloatingActions({ settings, navigate }) {
 
   return (
     <>
+      {/* BOTTOM-LEFT: Glassmorphic Soft-Blinking Annual Plans Button */}
       <button
         type="button"
         onClick={() => navigate('/amc')}
-        title="Annual Maintenance Plans"
-        className="fixed bottom-3.5 md:bottom-6 left-3.5 md:left-6 z-50 h-10 md:h-11 px-3.5 md:px-4 rounded-full bg-white/80 backdrop-blur-xl border border-white/90 shadow-[0_8px_24px_rgba(12,27,51,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] hover:bg-white hover:-translate-y-0.5 text-[#0C1B33] inline-flex items-center gap-1.5 text-[11px] md:text-xs font-bold tracking-tight transition-all duration-200 active:scale-95 focus-ring cursor-pointer"
+        title="View Annual Plans & Packages"
+        className="btn-talk animate-softBlink fixed bottom-3.5 md:bottom-6 left-3.5 md:left-6 z-50 h-10 md:h-11 px-3.5 md:px-4 rounded-full bg-white/85 backdrop-blur-xl border border-sky-200 shadow-[0_8px_24px_rgba(12,27,51,0.16)] hover:bg-white text-[#0C1B33] inline-flex items-center gap-1.5 text-[11px] md:text-xs font-bold tracking-tight cursor-pointer"
       >
         <span className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-gradient-to-br from-[#0C1B33] to-sky-600 text-sky-200 flex items-center justify-center shrink-0">
           <ShieldCheck className="w-3 h-3 md:w-3.5 md:h-3.5" />
@@ -38,24 +31,28 @@ export default function FloatingActions({ settings, navigate }) {
         <span>Annual Plans</span>
       </button>
 
-      <div className="hidden md:flex fixed bottom-6 right-6 z-50 flex-col items-end gap-3">
-        {showTop && (
+      {/* BOTTOM-RIGHT (Desktop): Radiant Book Now Button + Official WhatsApp Logo */}
+      <div className="hidden md:flex fixed bottom-6 right-6 z-50 flex-col items-end gap-3.5">
+        <div className="relative">
+          <span className="animate-radiate absolute inset-0 rounded-full bg-sky-400 pointer-events-none" />
           <button
             type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            aria-label="Scroll to top"
-            className="w-10 h-10 rounded-full bg-[#0C1B33] hover:bg-sky-600 text-white shadow-xl flex items-center justify-center transition-all hover:-translate-y-0.5 micro-press focus-ring cursor-pointer"
+            onClick={() => navigate('/book')}
+            aria-label="Book Now"
+            className="btn-talk relative h-12 px-5 rounded-full bg-gradient-to-r from-[#0C1B33] via-sky-700 to-sky-500 text-white shadow-[0_10px_28px_rgba(2,132,199,0.45)] font-extrabold text-xs tracking-wide inline-flex items-center gap-2 cursor-pointer"
           >
-            <ArrowUp className="w-4 h-4" />
+            <CalendarCheck2 className="w-4 h-4 text-sky-200" />
+            <span>Book Now</span>
           </button>
-        )}
+        </div>
+
         <a
           href={waHref}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat on WhatsApp"
           title="Chat on WhatsApp"
-          className="w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#20BD5A] hover:scale-105 text-white shadow-[0_10px_28px_rgba(37,211,102,0.45)] flex items-center justify-center transition-all micro-press focus-ring"
+          className="btn-talk w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#20BD5A] text-white shadow-[0_10px_28px_rgba(37,211,102,0.45)] flex items-center justify-center"
         >
           <WhatsAppLogo className="w-8 h-8" />
         </a>

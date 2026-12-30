@@ -1,8 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { MapPin, LocateFixed, CheckCircle2, Phone, Search, X } from 'lucide-react';
-import { fuzzySearchServices } from '../lib/fuzzySearch.js';
+import {
+  MapPin, LocateFixed, CheckCircle2, Phone, Search, X,
+  Layers, Sparkles, Check, ArrowRight, PackagePlus
+} from 'lucide-react';
 import { apiFetch, buildWaLink } from '../lib/api.js';
 import { findNearestDubaiArea } from '../lib/dubaiCoords.js';
+import { fuzzySearchServices } from '../lib/fuzzySearch.js';
+import ServiceIcon from '../components/IconMap.jsx';
 
 function WhatsAppIcon({ className = 'w-4 h-4' }) {
   return (
@@ -20,11 +24,19 @@ export default function BookPage({
   prefillService = '',
   prefillCategory = '',
   prefillArea = '',
+  prefillType = 'service',
   navigate
 }) {
   const initialSvc = services.find((s) => s.name === prefillService || s.slug === prefillService);
-  const [categorySlug, setCategorySlug] = useState(prefillCategory || initialSvc?.category_slug || '');
-  const [serviceName, setServiceName] = useState(initialSvc?.name || prefillService || '');
+  const [filterCat, setFilterCat] = useState(prefillCategory || '');
+  const [svcQuery, setSvcQuery] = useState('');
+  const [packageMode, setPackageMode] = useState(prefillType === 'package');
+  const [selectedServices, setSelectedServices] = useState(() => {
+    if (initialSvc?.name) return [initialSvc.name];
+    if (prefillService) return [prefillService];
+    return [];
+  });
+
   const [area, setArea] = useState(prefillArea || areas[0]?.name || 'Dubai Marina');
   const [address, setAddress] = useState('');
   const [name, setName] = useState('');
@@ -39,17 +51,25 @@ export default function BookPage({
   const [err, setErr] = useState('');
   const [cooldown, setCooldown] = useState(0);
   const [result, setResult] = useState(null);
-  const [svcQuery, setSvcQuery] = useState('');
 
-  const quickMatches = useMemo(() => {
-    if (!svcQuery.trim()) return [];
-    return fuzzySearchServices(svcQuery, services, categories).slice(0, 6);
-  }, [svcQuery, services, categories]);
+  const visibleServices = useMemo(() => {
+    const base = svcQuery.trim()
+      ? fuzzySearchServices(svcQuery, services, categories)
+      : services;
+    if (!filterCat) return base;
+    return base.filter((s) => s.category_slug === filterCat);
+  }, [svcQuery, services, categories, filterCat]);
 
-  const filteredServices = useMemo(() => {
-    if (!categorySlug) return services;
-    return services.filter((s) => s.category_slug === categorySlug);
-  }, [services, categorySlug]);
+  const toggleService = (svc) => {
+    setErr('');
+    if (packageMode) {
+      setSelectedServices((prev) =>
+        prev.includes(svc.name) ? prev.filter((x) => x !== svc.name) : [...prev, svc.name]
+      );
+    } else {
+      setSelectedServices([svc.name]);
+    }
+  };
 
   const detectLocation = () => {
     if (!window.isSecureContext) {
@@ -68,12 +88,12 @@ export default function BookPage({
         const url = `https://maps.google.com/?q=${lat},${lng}`;
         const nearest = findNearestDubaiArea(pos.coords.latitude, pos.coords.longitude, areas);
         setArea(nearest);
-        setGps({ status: 'ok', lat, lng, url, note: `Location saved — nearest area selected: ${nearest}` });
+        setGps({ status: 'ok', lat, lng, url, note: `Location saved — nearest area: ${nearest}` });
       },
       (geoErr) => {
         const message =
           geoErr.code === 1
-            ? 'Location permission denied. Allow location in browser settings or type your exact address below.'
+            ? 'Location permission denied. Allow location or type your exact address below.'
             : geoErr.code === 2
             ? 'GPS signal unavailable right now. Please type your exact address below.'
             : 'Location request timed out. Please type your exact address below.';
@@ -83,31 +103,31 @@ export default function BookPage({
     );
   };
 
-  const handleCategoryChange = (slug) => {
-    setCategorySlug(slug);
-    const list = slug ? services.filter((s) => s.category_slug === slug) : services;
-    if (list.length > 0 && !list.some((s) => s.name === serviceName)) {
-      setServiceName(list[0].name);
-    }
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErr('');
 
+    if (selectedServices.length === 0) {
+      setErr('Please select at least one service in Step 1.');
+      return;
+    }
     if (!gps.url && address.trim().length < 4) {
       setErr('Please enter your exact address or capture your live GPS location.');
       return;
     }
 
+    const chosenService =
+      selectedServices.length > 1
+        ? `Custom Package: ${selectedServices.join(', ')}`
+        : selectedServices[0];
+
     setBusy(true);
     try {
-      const chosenService = serviceName || filteredServices[0]?.name || 'General Maintenance';
       const res = await apiFetch('/api/bookings', {
         method: 'POST',
         body: JSON.stringify({
-          booking_type: 'service',
-          category_slug: categorySlug,
+          booking_type: packageMode || selectedServices.length > 1 ? 'package' : 'service',
+          category_slug: filterCat,
           name,
           phone,
           alt_phone: altPhone,
@@ -142,255 +162,340 @@ export default function BookPage({
 
   const fallbackWa = buildWaLink(
     settings.whatsapp_raw,
-    `Hello ${settings.company_name || 'ZH Technical Expert'},\nName: ${name}\nPhone: ${phone}\nWhatsApp/Botim: ${altPhone}\nService: ${serviceName}\nArea: ${area}\nAddress: ${address}${gps.url ? `\nLocation: ${gps.url}` : ''}\nDate: ${date}\nDetails: ${issue}`
+    `Hello ${settings.company_name || 'ZH Technical Expert'},\nName: ${name}\nPhone: ${phone}\nWhatsApp/Botim: ${altPhone}\nService: ${selectedServices.join(', ')}\nArea: ${area}\nAddress: ${address}${gps.url ? `\nLocation: ${gps.url}` : ''}\nDate: ${date}\nDetails: ${issue}`
   );
 
   return (
-    <section className="min-h-[calc(100svh-4rem)] py-12 sm:py-16 px-4 sm:px-6 bg-[#F8FAFC] flex items-center justify-center">
-      <div className="w-full max-w-xl bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+    <section className="min-h-[calc(100svh-4rem)] py-10 sm:py-14 px-4 sm:px-6 bg-gradient-to-br from-sky-50 via-[#F4F7FB] to-indigo-50/70">
+      <div className="max-w-3xl mx-auto">
         {result ? (
-          <div className="py-6 text-center space-y-4">
-            <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-            <h2 className="font-display font-bold text-2xl text-[#0C1B33]">Booking Confirmed</h2>
+          <div className="form-3d bg-white rounded-3xl p-8 sm:p-10 text-center space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex items-center justify-center mx-auto shadow-lg">
+              <CheckCircle2 className="w-9 h-9" />
+            </div>
+            <h2 className="font-display font-extrabold text-3xl text-[#0C1B33]">Booking Confirmed!</h2>
             <p className="text-sm text-slate-600">
-              Reference ID: <span className="font-mono font-bold text-[#0C1B33]">{result.booking?.ref_code}</span>
+              Reference ID: <span className="font-mono font-bold text-sky-700">{result.booking?.ref_code}</span>
             </p>
-            <p className="text-xs text-slate-500">Tap the button below to share this booking summary on WhatsApp.</p>
-            <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
+            <p className="text-xs text-slate-500 max-w-md mx-auto">Tap below to share your booking summary instantly on WhatsApp for priority dispatch.</p>
+            <div className="pt-3 flex flex-col sm:flex-row gap-3 justify-center">
               <a
                 href={result.whatsapp_url || fallbackWa}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="h-12 px-6 rounded-xl bg-[#25D366] hover:bg-[#20BD5A] text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                className="btn-talk h-13 py-3.5 px-7 rounded-2xl bg-[#25D366] hover:bg-[#20BD5A] text-white font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-lg"
               >
                 <WhatsAppIcon className="w-5 h-5" />
-                Open WhatsApp
+                Send on WhatsApp
               </a>
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="h-12 px-6 rounded-xl border border-slate-300 bg-white text-sm font-bold text-[#0C1B33] hover:bg-slate-50 cursor-pointer"
+                className="btn-talk h-13 py-3.5 px-7 rounded-2xl border border-slate-300 bg-white text-sm font-bold text-[#0C1B33] hover:bg-slate-50 cursor-pointer"
               >
                 Back to Home
               </button>
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-6">
             <input type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden" aria-hidden="true" />
 
-            <div className="border-b border-slate-200 pb-4">
-              <h1 className="font-display font-bold text-2xl text-[#0C1B33]">Book a Service</h1>
-              <p className="text-xs text-slate-500 mt-1">All fields marked * are required for fast dispatch.</p>
+            {/* Vibrant Page Title Banner */}
+            <div className="rounded-3xl bg-gradient-to-r from-[#0C1B33] via-[#0F2C59] to-[#0284C7] text-white p-6 sm:p-8 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight">Book a Technician</h1>
+                <p className="text-xs sm:text-sm text-sky-100/90 mt-1">Search services, build a custom package, and schedule fast Dubai dispatch.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/amc')}
+                className="btn-talk animate-softBlink self-start sm:self-auto h-10 px-4 rounded-full bg-white text-[#0C1B33] text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-sky-600" />
+                View All Packages
+              </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Full Name *</label>
-                <input
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Enter your name"
-                  className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Preferred Date *</label>
-                <input
-                  required
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
-                />
-              </div>
-            </div>
+            {/* STEP 1 — SELECT SERVICE(S) WITH TOP FUZZY SEARCH & CUSTOM PACKAGE MODE */}
+            <div className="form-3d bg-white rounded-3xl p-5 sm:p-7 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 to-cyan-500 text-white font-display font-extrabold text-sm flex items-center justify-center shadow-sm">
+                    1
+                  </span>
+                  <h2 className="font-display font-extrabold text-lg text-[#0C1B33]">Select Service</h2>
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Primary Phone (Call) *</label>
-                <input
-                  required
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+971 50 123 4567"
-                  className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
-                />
+                <button
+                  type="button"
+                  onClick={() => setPackageMode((m) => !m)}
+                  className={`btn-talk h-9 px-3.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer ${
+                    packageMode
+                      ? 'bg-gradient-to-r from-indigo-600 to-sky-600 text-white shadow-md'
+                      : 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'
+                  }`}
+                >
+                  <PackagePlus className="w-3.5 h-3.5" />
+                  {packageMode ? 'Custom Package ON' : 'Build Custom Package'}
+                </button>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">WhatsApp / Botim Number *</label>
-                <input
-                  required
-                  type="tel"
-                  value={altPhone}
-                  onChange={(e) => setAltPhone(e.target.value)}
-                  placeholder="+971 55 000 0000"
-                  className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
-                />
-              </div>
-            </div>
 
-            {/* Quick Fuzzy Service Search */}
-            <div className="relative">
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Quick Search Service</label>
+              {/* TOP Typo-Tolerant Search Bar */}
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-5 h-5 text-sky-600 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={svcQuery}
                   onChange={(e) => setSvcQuery(e.target.value)}
-                  placeholder="Type e.g. ac repair, leak, painting, db board..."
-                  className="w-full h-11 pl-10 pr-9 rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white text-sm text-[#0C1B33] focus:border-sky-500 outline-none"
+                  placeholder="Search any service (even partial or misspelled, e.g. ac repir, leak, paint)..."
+                  aria-label="Search service to book"
+                  className="input-3d w-full h-12 pl-12 pr-10 rounded-2xl text-sm font-medium text-[#0C1B33]"
                 />
                 {svcQuery && (
                   <button
                     type="button"
                     onClick={() => setSvcQuery('')}
-                    className="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
-                    aria-label="Clear service search"
+                    className="w-7 h-7 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+                    aria-label="Clear search"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
-              {svcQuery.trim() && (
-                <div className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden max-h-56 overflow-y-auto">
-                  {quickMatches.length > 0 ? quickMatches.map((m) => (
-                    <button
-                      key={m.slug}
-                      type="button"
-                      onClick={() => {
-                        setServiceName(m.name);
-                        setCategorySlug(m.category_slug || '');
-                        setSvcQuery('');
-                      }}
-                      className="w-full text-left px-3.5 py-2.5 hover:bg-sky-50 border-b border-slate-100 last:border-b-0 flex items-center justify-between gap-2 cursor-pointer"
-                    >
-                      <span className="text-xs font-bold text-[#0C1B33]">{m.name}</span>
-                      <span className="text-[10px] font-semibold text-sky-700">{m.category_name || 'Service'}</span>
-                    </button>
-                  )) : (
-                    <div className="px-3.5 py-3 text-xs text-slate-500">No exact match — select a service below.</div>
-                  )}
-                </div>
-              )}
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Category</label>
-                <select
-                  value={categorySlug}
-                  onChange={(e) => handleCategoryChange(e.target.value)}
-                  className="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
-                >
-                  <option value="">All Categories</option>
-                  {categories.map((c) => (
-                    <option key={c.slug} value={c.slug}>{c.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Service *</label>
-                <select
-                  required
-                  value={serviceName}
-                  onChange={(e) => setServiceName(e.target.value)}
-                  className="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
-                >
-                  <option value="">Select service</option>
-                  {filteredServices.map((s) => (
-                    <option key={s.slug} value={s.name}>{s.name}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold text-slate-700">Dubai Area *</label>
+              {/* Category Filter Pills */}
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
                 <button
                   type="button"
-                  onClick={detectLocation}
-                  className="text-xs font-semibold text-sky-700 hover:text-sky-900 inline-flex items-center gap-1 cursor-pointer"
+                  onClick={() => setFilterCat('')}
+                  className={`px-3.5 h-8 rounded-full text-xs font-bold whitespace-nowrap inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                    !filterCat ? 'bg-[#0C1B33] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
                 >
-                  <LocateFixed className="w-3.5 h-3.5" />
-                  {gps.status === 'loading' ? 'Locating...' : gps.status === 'ok' ? 'Location Captured' : 'Use Live GPS'}
+                  <Layers className="w-3 h-3" />
+                  All ({services.length})
                 </button>
+                {categories.map((c) => {
+                  const active = filterCat === c.slug;
+                  return (
+                    <button
+                      key={c.slug}
+                      type="button"
+                      onClick={() => setFilterCat(active ? '' : c.slug)}
+                      className={`px-3.5 h-8 rounded-full text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        active ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-sky-50 hover:text-sky-800'
+                      }`}
+                    >
+                      <ServiceIcon name={c.icon} className="w-3 h-3" />
+                      {c.name}
+                    </button>
+                  );
+                })}
               </div>
-              <select
-                required
-                value={area}
-                onChange={(e) => setArea(e.target.value)}
-                className="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
-              >
-                {areas.map((a) => (
-                  <option key={a.slug} value={a.name}>{a.name}</option>
-                ))}
-              </select>
-              {gps.note && (
-                <p className={`mt-1.5 text-[11px] font-medium flex items-center justify-between gap-2 ${gps.status === 'ok' ? 'text-emerald-700' : 'text-amber-700'}`}>
-                  <span>{gps.note}</span>
-                  {gps.url && (
-                    <a href={gps.url} target="_blank" rel="noreferrer" className="underline inline-flex items-center gap-0.5 shrink-0">
-                      <MapPin className="w-3 h-3" /> Map
-                    </a>
-                  )}
-                </p>
+
+              {/* Selected Service Chips */}
+              {selectedServices.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Selected:</span>
+                  {selectedServices.map((sName) => (
+                    <span
+                      key={sName}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      {sName}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedServices((prev) => prev.filter((x) => x !== sName))}
+                        className="hover:text-red-600 cursor-pointer"
+                        aria-label={`Remove ${sName}`}
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
               )}
-            </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Exact Address {gps.url ? '(Optional — GPS attached)' : '*'}
-              </label>
-              <input
-                required={!gps.url}
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Building / Villa no., Street, Floor, Apartment"
-                className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Issue Details (Optional)</label>
-              <textarea
-                rows={3}
-                value={issue}
-                onChange={(e) => setIssue(e.target.value)}
-                placeholder="Brief description of the issue or preferred time window"
-                className="w-full p-3.5 rounded-lg border border-slate-300 text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
-              />
-            </div>
-
-            {err && (
-              <div className="px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
-                {err}
+              {/* Scrollable All-Services Card Picker */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1 pt-1">
+                {visibleServices.map((s) => {
+                  const chosen = selectedServices.includes(s.name);
+                  return (
+                    <button
+                      key={s.slug}
+                      type="button"
+                      onClick={() => toggleService(s)}
+                      className={`text-left p-3 rounded-2xl border flex items-center gap-3 transition-all cursor-pointer ${
+                        chosen
+                          ? 'bg-gradient-to-r from-[#0C1B33] to-sky-700 text-white border-sky-400 shadow-lg scale-[1.01]'
+                          : 'bg-slate-50 hover:bg-sky-50/70 text-[#0C1B33] border-slate-200 hover:border-sky-300'
+                      }`}
+                    >
+                      <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${chosen ? 'bg-white/20 text-white' : 'bg-white text-sky-600 border border-slate-200'}`}>
+                        <ServiceIcon name={s.icon} className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-display font-bold text-xs sm:text-sm truncate">{s.name}</div>
+                        <div className={`text-[10px] font-semibold truncate ${chosen ? 'text-sky-200' : 'text-slate-500'}`}>
+                          {s.category_name || 'Technical Service'}
+                        </div>
+                      </div>
+                      {chosen && <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />}
+                    </button>
+                  );
+                })}
+                {visibleServices.length === 0 && (
+                  <div className="col-span-full py-6 text-center text-xs text-slate-500">
+                    No exact service matched "{svcQuery}". Clear search to browse all services.
+                  </div>
+                )}
               </div>
-            )}
-            {cooldown > 0 && (
-              <div className="text-xs font-semibold text-amber-700">Please retry in {cooldown}s.</div>
-            )}
+            </div>
 
-            <div className="pt-2 flex items-center gap-3">
-              <button
-                disabled={busy || cooldown > 0}
-                type="submit"
-                className="btn-talk flex-1 h-14 px-6 rounded-2xl bg-gradient-to-r from-[#0C1B33] via-[#0F2A4F] to-sky-700 hover:from-sky-600 hover:to-[#0C1B33] text-white font-extrabold text-[15px] shadow-[0_12px_28px_-8px_rgba(12,27,51,0.45)] cursor-pointer disabled:opacity-60"
-              >
-                {busy ? 'Saving Booking...' : 'Book Now'}
-              </button>
-              <a
-                href={`tel:+${settings.phone_raw}`}
-                aria-label="Call Now"
-                className="btn-talk h-14 px-4 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-[#0C1B33] font-bold text-xs inline-flex items-center justify-center gap-1.5 shrink-0"
-              >
-                <Phone className="w-4 h-4 text-sky-600" />
-                <span>Call</span>
-              </a>
+            {/* STEP 2 — CONTACT, DATE & LOCATION */}
+            <div className="form-3d bg-white rounded-3xl p-5 sm:p-7 space-y-4">
+              <div className="flex items-center gap-2.5 pb-1">
+                <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white font-display font-extrabold text-sm flex items-center justify-center shadow-sm">
+                  2
+                </span>
+                <h2 className="font-display font-extrabold text-lg text-[#0C1B33]">Your Details & Location</h2>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Full Name *</label>
+                  <input
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Enter your name"
+                    className="input-3d w-full h-11 px-3.5 rounded-xl text-sm text-[#0C1B33]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Preferred Date *</label>
+                  <input
+                    required
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    className="input-3d w-full h-11 px-3.5 rounded-xl text-sm text-[#0C1B33]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">Primary Phone (Call) *</label>
+                  <input
+                    required
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+971 50 123 4567"
+                    className="input-3d w-full h-11 px-3.5 rounded-xl text-sm text-[#0C1B33]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1.5">WhatsApp / Botim Number *</label>
+                  <input
+                    required
+                    type="tel"
+                    value={altPhone}
+                    onChange={(e) => setAltPhone(e.target.value)}
+                    placeholder="+971 55 000 0000"
+                    className="input-3d w-full h-11 px-3.5 rounded-xl text-sm text-[#0C1B33]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700">Dubai Area *</label>
+                  <button
+                    type="button"
+                    onClick={detectLocation}
+                    className="text-xs font-bold text-sky-700 hover:text-sky-900 inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <LocateFixed className="w-3.5 h-3.5" />
+                    {gps.status === 'loading' ? 'Locating...' : gps.status === 'ok' ? 'GPS Captured' : 'Use Live GPS'}
+                  </button>
+                </div>
+                <select
+                  required
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                  className="input-3d w-full h-11 px-3 rounded-xl text-sm font-semibold text-[#0C1B33]"
+                >
+                  {areas.map((a) => (
+                    <option key={a.slug} value={a.name}>{a.name}</option>
+                  ))}
+                </select>
+                {gps.note && (
+                  <p className={`mt-1.5 text-[11px] font-semibold flex items-center justify-between gap-2 ${gps.status === 'ok' ? 'text-emerald-700' : 'text-amber-700'}`}>
+                    <span>{gps.note}</span>
+                    {gps.url && (
+                      <a href={gps.url} target="_blank" rel="noreferrer" className="underline inline-flex items-center gap-0.5 shrink-0">
+                        <MapPin className="w-3 h-3" /> Map
+                      </a>
+                    )}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Exact Address {gps.url ? '(Optional — GPS attached)' : '*'}
+                </label>
+                <input
+                  required={!gps.url}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Building / Villa no., Street, Floor, Apartment"
+                  className="input-3d w-full h-11 px-3.5 rounded-xl text-sm text-[#0C1B33]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Issue Details (Optional)</label>
+                <textarea
+                  rows={2}
+                  value={issue}
+                  onChange={(e) => setIssue(e.target.value)}
+                  placeholder="Any extra note or preferred time slot"
+                  className="input-3d w-full p-3.5 rounded-xl text-sm text-[#0C1B33]"
+                />
+              </div>
+
+              {err && (
+                <div className="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700">
+                  {err}
+                </div>
+              )}
+              {cooldown > 0 && (
+                <div className="text-xs font-bold text-amber-700">Please retry in {cooldown}s.</div>
+              )}
+
+              <div className="pt-2 flex items-center gap-3">
+                <button
+                  disabled={busy || cooldown > 0}
+                  type="submit"
+                  className="btn-talk flex-1 h-14 px-6 rounded-2xl bg-gradient-to-r from-[#0C1B33] via-sky-700 to-cyan-500 text-white font-extrabold text-[15px] shadow-[0_14px_30px_-8px_rgba(2,132,199,0.5)] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  <span>{busy ? 'Saving Booking...' : packageMode && selectedServices.length > 1 ? `Book Custom Package (${selectedServices.length})` : 'Confirm & Book Now'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <a
+                  href={`tel:+${settings.phone_raw}`}
+                  aria-label="Call Now"
+                  className="btn-talk h-14 px-4 rounded-2xl border border-slate-300 bg-white hover:bg-slate-50 text-[#0C1B33] font-bold text-xs inline-flex items-center justify-center gap-1.5 shrink-0"
+                >
+                  <Phone className="w-4 h-4 text-sky-600" />
+                  <span>Call</span>
+                </a>
+              </div>
             </div>
           </form>
         )}

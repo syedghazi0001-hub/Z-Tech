@@ -248,8 +248,8 @@ export default function HomePage({ data, navigate }) {
 
             <SmartMarquee
               items={more}
-              loop={false}
-              autoScroll={false}
+              loop={true}
+              autoScroll={true}
               ariaLabel="Specialist services"
               itemKey={(s, idx) => `${s.slug}-${idx}`}
               renderItem={(s, idx, isSelected) => (
@@ -319,10 +319,10 @@ export default function HomePage({ data, navigate }) {
             <button
               type="button"
               onClick={() => navigate('/amc')}
-              className="icon-nudge text-sm font-bold text-[#0C1B33] hover:text-sky-600 inline-flex items-center gap-1.5 border-b-2 border-sky-500 pb-1 self-start sm:self-auto micro-press cursor-pointer"
+              className="btn-talk animate-softBlink px-5 h-10 rounded-full bg-[#0C1B33] hover:bg-sky-600 text-white text-xs font-extrabold inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
             >
-              View all AMC plans
-              <ArrowRight className="w-4 h-4 icon-nudge-target" />
+              <span>View All Packages</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </Reveal>
 
@@ -334,8 +334,8 @@ export default function HomePage({ data, navigate }) {
               { id: 2, name: 'Villa Complete Care', subtitle: 'Townhouses & Villas', features: ['3 AC services across all zones', '2 plumbing & electrical audits', 'Water tank sanitization check'], is_popular: true },
               { id: 3, name: 'Commercial Pro', subtitle: 'Offices & Retail', features: ['Quarterly HVAC deep service', 'Off-hours visit scheduling', 'Monthly maintenance report'], is_popular: false }
             ]}
-            loop={false}
-            autoScroll={false}
+            loop={true}
+            autoScroll={true}
             ariaLabel="Annual maintenance contract plans"
             itemKey={(p, idx) => p.id || `${p.name}-${idx}`}
             renderItem={(p, idx, isSelected) => {
@@ -482,12 +482,21 @@ export default function HomePage({ data, navigate }) {
                       <span className="truncate">{t.assigned_areas}</span>
                     </p>
                   )}
-                  <div className="mt-auto pt-3 border-t border-slate-200/80 w-full flex items-center justify-between text-[11px] text-slate-500 font-medium">
-                    <span className="inline-flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                      Verified
-                    </span>
-                    <span>{t.experience || 'Dubai Crew'}</span>
+                  <div className="mt-auto pt-3 border-t border-slate-200/80 w-full space-y-2.5">
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                      <span className="inline-flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                        Verified
+                      </span>
+                      <span>{t.experience || 'Dubai Crew'}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/book?category=${encodeURIComponent(t.category_slug === 'all' ? '' : (t.category_slug || ''))}`)}
+                      className="btn-talk w-full h-9 rounded-xl bg-[#0C1B33] hover:bg-sky-600 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Book Now
+                    </button>
                   </div>
                 </article>
               );
@@ -603,8 +612,17 @@ export default function HomePage({ data, navigate }) {
       {/* 9. REVIEWS */}
       <section className="py-20 bg-white border-y border-slate-200">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-          <Reveal variant="up" className="mb-10">
+          <Reveal variant="up" className="mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <SectionHeading>Client Reviews</SectionHeading>
+            <a
+              href={settings.google_reviews_url || 'https://www.google.com/search?q=ZH+Technical+Expert+Dubai+reviews'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-talk self-start sm:self-auto px-5 h-10 rounded-full bg-gradient-to-r from-[#0C1B33] to-sky-600 text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-md"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              Rate Us on Google
+            </a>
           </Reveal>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[1, 2, 3].map((n) => (

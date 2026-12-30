@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Header from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
 import MobileStickyBar from './components/MobileStickyBar.jsx';
+import FloatingActions from './components/FloatingActions.jsx';
 import HomePage from './pages/HomePage.jsx';
 import BookPage from './pages/BookPage.jsx';
 import ServicePage from './pages/ServicePage.jsx';
@@ -38,7 +39,7 @@ export default function App() {
       const res = await apiFetch('/api/bootstrap');
       if (res?.settings) setData(res);
     } catch {
-      // Keeps fallback during pure local preview
+      // Keeps fallback during local preview
     }
   };
 
@@ -93,6 +94,7 @@ export default function App() {
       <main className="flex-1">{view}</main>
       <Footer settings={data.settings} services={data.services} areas={data.areas} navigate={navigate} />
       <MobileStickyBar settings={data.settings} navigate={navigate} />
+      <FloatingActions settings={data.settings} />
     </div>
   );
 }

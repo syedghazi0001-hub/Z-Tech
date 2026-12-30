@@ -96,7 +96,99 @@ h1, h2, h3, h4, .font-display {
 }
 
 .animate-fadeInUp {
-  animation: fadeInUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: fadeInUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Expressive Hero Animations */
+@keyframes heroRise {
+  0% { opacity: 0; transform: translateY(18px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-heroRise {
+  animation: heroRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes heroGlow {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.42; }
+  50% { transform: translate(-50%, -50%) scale(1.09); opacity: 0.62; }
+}
+.animate-heroGlow {
+  animation: heroGlow 7s ease-in-out infinite;
+}
+
+/* 2D Illustrated Story Animations */
+@keyframes floatGentle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.animate-floatGentle {
+  animation: floatGentle 3.6s ease-in-out infinite;
+}
+
+@keyframes handshakeRock {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  25% { transform: rotate(-3deg) translateY(-2px); }
+  50% { transform: rotate(0deg) translateY(2px); }
+  75% { transform: rotate(3deg) translateY(-2px); }
+}
+.animate-handshake {
+  transform-origin: center center;
+  animation: handshakeRock 1.8s ease-in-out infinite;
+}
+
+@keyframes armWave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-8deg); }
+}
+.animate-armWave {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: armWave 2.4s ease-in-out infinite;
+}
+
+@keyframes bubblePop {
+  0%, 15% { opacity: 0; transform: scale(0.8) translateY(6px); }
+  30%, 92% { opacity: 1; transform: scale(1) translateY(0); }
+  100% { opacity: 0.95; transform: scale(1) translateY(0); }
+}
+.animate-bubblePop1 {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: bubblePop 4.5s ease-out infinite;
+}
+.animate-bubblePop2 {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: bubblePop 4.5s ease-out 0.6s infinite;
+}
+
+@keyframes breezeFlow {
+  0% { stroke-dashoffset: 28; opacity: 0.3; }
+  50% { opacity: 0.95; }
+  100% { stroke-dashoffset: -28; opacity: 0.3; }
+}
+.animate-breeze {
+  stroke-dasharray: 10 8;
+  animation: breezeFlow 1.8s linear infinite;
+}
+
+@keyframes checkDraw {
+  0% { stroke-dashoffset: 36; }
+  55%, 100% { stroke-dashoffset: 0; }
+}
+.animate-checkDraw {
+  stroke-dasharray: 36;
+  animation: checkDraw 1.6s ease-out forwards infinite;
+}
+
+@keyframes sparklePulse {
+  0%, 100% { transform: scale(0.75); opacity: 0.45; }
+  50% { transform: scale(1.2); opacity: 1; }
+}
+.animate-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sparklePulse 2s ease-in-out infinite;
 }
 
 .btn-primary-3d {
@@ -120,7 +212,7 @@ h1, h2, h3, h4, .font-display {
 .btn-wa-3d:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.45), 0 3px 0 #146C34; }
 
 @media (max-width: 767px) {
-  body { padding-bottom: 78px; }
+  body { padding-bottom: 68px; }
 }
 
 @keyframes dashFlow {
@@ -132,6 +224,6 @@ h1, h2, h3, h4, .font-display {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dash-flow, .animate-fadeInUp { animation: none !important; }
+  .dash-flow, .animate-fadeInUp, .animate-heroRise, .animate-heroGlow, .animate-floatGentle, .animate-handshake, .animate-armWave, .animate-bubblePop1, .animate-bubblePop2, .animate-breeze, .animate-checkDraw, .animate-sparkle { animation: none !important; }
   .card-3d, .photo-zoom img, .micro-press, .icon-nudge-target { transition: none !important; }
 }

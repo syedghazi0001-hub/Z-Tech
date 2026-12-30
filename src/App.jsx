@@ -4,6 +4,7 @@ import Footer from './components/Footer.jsx';
 import MobileStickyBar from './components/MobileStickyBar.jsx';
 import FloatingActions from './components/FloatingActions.jsx';
 import HomePage from './pages/HomePage.jsx';
+import ServicesPage from './pages/ServicesPage.jsx';
 import BookPage from './pages/BookPage.jsx';
 import AmcPage from './pages/AmcPage.jsx';
 import ServicePage from './pages/ServicePage.jsx';
@@ -91,7 +92,17 @@ export default function App() {
   }
 
   let view;
-  if (loc.pathname.startsWith('/book')) {
+  if (loc.pathname === '/services' || loc.pathname === '/services/') {
+    view = (
+      <div className="pt-16">
+        <ServicesPage
+          categories={data.categories}
+          services={data.services}
+          navigate={navigate}
+        />
+      </div>
+    );
+  } else if (loc.pathname.startsWith('/book')) {
     view = (
       <div className="pt-16">
         <BookPage

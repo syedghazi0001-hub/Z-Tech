@@ -86,7 +86,7 @@ const HERO_TRUST_POINTS = [
 
 export default function Hero3D({ settings, navigate }) {
   const shortSub =
-    settings.hero_subtext && settings.hero_subtext.length <= 72
+    settings.hero_subtext && settings.hero_subtext.length <= 78
       ? settings.hero_subtext
       : 'Licensed 24/7 AC, plumbing & electrical services across Dubai';
 
@@ -95,54 +95,87 @@ export default function Hero3D({ settings, navigate }) {
     return /^https?:\/\//i.test(val);
   });
 
+  const headline = settings.hero_headline || 'One Call, We Do It All';
+
   return (
-    <section className="relative w-full min-h-[100svh] flex items-center justify-center overflow-hidden bg-[#B8ADA0]">
+    <section className="relative w-full min-h-[100svh] flex items-center justify-center overflow-hidden bg-[#0C1B33]">
+      {/* Separate Vertical Hero Image for Mobile */}
+      <img
+        src="/images/hero-mobile.jpg"
+        alt="ZH Technical Expert technician servicing AC in a luxury Dubai apartment"
+        className="md:hidden absolute inset-0 w-full h-full object-cover object-center scale-[1.01]"
+      />
+      {/* Horizontal Split Hero Image for Desktop */}
       <img
         src="/images/hero-split.jpg"
         alt="ZH Technical Expert AC and plumbing technicians working in a luxury Dubai apartment"
-        className="absolute inset-0 w-full h-full object-cover object-center"
+        className="hidden md:block absolute inset-0 w-full h-full object-cover object-center"
       />
 
+      {/* Brand-Matched Rich Atmospheric Gradient Overlay */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(ellipse 52% 44% at 50% 48%, rgba(84,74,64,0.42) 0%, rgba(84,74,64,0.18) 65%, rgba(0,0,0,0.08) 100%)'
+            'linear-gradient(180deg, rgba(12,27,51,0.48) 0%, rgba(12,27,51,0.34) 45%, rgba(7,19,38,0.72) 100%)'
         }}
       />
-      <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/25 to-transparent pointer-events-none" />
-      <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/45 via-black/15 to-transparent pointer-events-none" />
 
-      <div className="relative z-10 text-center px-5 max-w-3xl mx-auto pb-16 sm:pb-8">
-        <h1 className="font-display font-bold text-4xl sm:text-5xl lg:text-[64px] leading-[1.06] tracking-tight text-white drop-shadow-[0_2px_20px_rgba(0,0,0,0.28)]">
-          {settings.hero_headline || 'One Call, We Do It All'}
-        </h1>
+      {/* Subtle Kinetic Ambient Sky Glow Behind Headline */}
+      <div
+        className="absolute top-[48%] left-1/2 w-[340px] sm:w-[620px] h-[220px] sm:h-[320px] rounded-full blur-[90px] pointer-events-none animate-heroGlow"
+        style={{
+          background: 'radial-gradient(circle, rgba(56,189,248,0.38) 0%, rgba(12,27,51,0) 70%)'
+        }}
+      />
 
-        <p className="mt-4 text-sm sm:text-lg font-medium text-white/95 drop-shadow-[0_1px_12px_rgba(0,0,0,0.34)]">
+      {/* Crisp Center Stage Content with Expressive Rounded Display Typography */}
+      <div className="relative z-10 text-center px-5 max-w-3xl mx-auto pt-12 pb-20 sm:pb-10">
+        <div className="animate-heroRise">
+          <h1
+            className="font-display font-extrabold text-[38px] sm:text-5xl lg:text-[68px] leading-[1.05] tracking-[-0.03em] text-white drop-shadow-[0_6px_28px_rgba(7,19,38,0.55)]"
+            style={{ fontVariantNumeric: 'tabular-nums' }}
+          >
+            <span className="inline-block bg-gradient-to-b from-white via-white to-sky-100 bg-clip-text text-transparent">
+              {headline}
+            </span>
+          </h1>
+
+          {/* Smooth Kinetic Rounded Accent Curve */}
+          <div className="mx-auto mt-3.5 w-24 sm:w-32 h-1.5 rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400 shadow-[0_0_18px_rgba(56,189,248,0.65)]" />
+        </div>
+
+        <p
+          className="mt-4 sm:mt-5 text-[15px] sm:text-lg font-medium text-white/95 max-w-xl mx-auto leading-relaxed drop-shadow-[0_2px_14px_rgba(0,0,0,0.5)] animate-heroRise"
+          style={{ animationDelay: '120ms' }}
+        >
           {shortSub}
         </p>
 
-        <div className="mt-8 flex items-center justify-center gap-3.5 sm:gap-4 flex-wrap">
+        <div
+          className="mt-8 flex items-center justify-center gap-3 sm:gap-4 flex-wrap animate-heroRise"
+          style={{ animationDelay: '220ms' }}
+        >
           <button
             type="button"
             onClick={() => navigate('/book')}
-            className="px-7 sm:px-8 h-12 sm:h-[52px] rounded-full bg-[#F8F6F2] hover:bg-white text-[#111827] font-semibold text-sm sm:text-[15px] shadow-[0_0_28px_rgba(255,255,255,0.55),0_8px_20px_rgba(0,0,0,0.12)] transition-all duration-200 hover:-translate-y-0.5 micro-press focus-ring cursor-pointer"
+            className="px-7 sm:px-9 h-12 sm:h-[52px] rounded-full bg-white hover:bg-sky-50 text-[#0C1B33] font-extrabold text-sm sm:text-[15px] shadow-[0_0_32px_rgba(56,189,248,0.45),0_12px_28px_rgba(0,0,0,0.22)] transition-all duration-200 hover:-translate-y-0.5 micro-press focus-ring cursor-pointer"
           >
             Book Now
           </button>
 
           <a
             href={`tel:+${settings.phone_raw}`}
-            className="px-7 sm:px-8 h-12 sm:h-[52px] rounded-full bg-white/18 hover:bg-white/28 backdrop-blur-md border border-white/55 text-white font-semibold text-sm sm:text-[15px] inline-flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.12)] transition-all duration-200 hover:-translate-y-0.5 micro-press focus-ring"
+            className="px-7 sm:px-9 h-12 sm:h-[52px] rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-xl border border-white/50 text-white font-bold text-sm sm:text-[15px] inline-flex items-center justify-center shadow-[0_10px_28px_rgba(0,0,0,0.2)] transition-all duration-200 hover:-translate-y-0.5 micro-press focus-ring"
           >
             Call Now
           </a>
         </div>
       </div>
 
-      {/* Bottom-left Dynamic Social Media Icons (slightly raised from edge) */}
+      {/* Bottom-left Dynamic Social Media Icons (Desktop/Tablet) */}
       {activeSocials.length > 0 && (
-        <div className="hidden sm:flex items-center gap-2.5 absolute left-6 lg:left-10 bottom-8 lg:bottom-10 z-20">
+        <div className="hidden sm:flex items-center gap-2.5 absolute left-6 lg:left-10 bottom-20 md:bottom-20 lg:bottom-10 z-20">
           {activeSocials.map((s) => (
             <a
               key={s.key}
@@ -151,7 +184,7 @@ export default function Hero3D({ settings, navigate }) {
               rel="noreferrer"
               aria-label={s.label}
               title={s.label}
-              className={`w-10 h-10 rounded-full bg-black/30 backdrop-blur-md border border-white/35 text-white flex items-center justify-center transition-all duration-200 hover:-translate-y-1 hover:scale-105 micro-press focus-ring ${s.hover}`}
+              className={`w-10 h-10 rounded-full bg-[#0C1B33]/55 backdrop-blur-md border border-white/30 text-white flex items-center justify-center transition-all duration-200 hover:-translate-y-1 hover:scale-105 micro-press focus-ring ${s.hover}`}
             >
               {s.icon}
             </a>
@@ -159,12 +192,12 @@ export default function Hero3D({ settings, navigate }) {
         </div>
       )}
 
-      {/* Bottom-right Authentic Credential Bullets (slightly raised from edge) */}
-      <div className="hidden lg:flex flex-col items-end gap-1.5 absolute right-6 lg:right-10 bottom-8 lg:bottom-10 z-20">
+      {/* Bottom-right Authentic Credential Bullets (Desktop) */}
+      <div className="hidden lg:flex flex-col items-end gap-1.5 absolute right-6 lg:right-10 bottom-10 z-20">
         {HERO_TRUST_POINTS.map(({ icon: Icon, text }) => (
           <div
             key={text}
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/28 backdrop-blur-md border border-white/20 text-white/95 text-[11px] font-semibold tracking-wide transition-all duration-200 hover:bg-black/45 hover:-translate-x-1"
+            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0C1B33]/50 backdrop-blur-md border border-white/20 text-white/95 text-[11px] font-semibold tracking-wide transition-all duration-200 hover:bg-[#0C1B33]/80 hover:-translate-x-1"
           >
             <Icon className="w-3.5 h-3.5 text-sky-300 shrink-0" />
             <span>{text}</span>
@@ -172,36 +205,23 @@ export default function Hero3D({ settings, navigate }) {
         ))}
       </div>
 
-      {/* Mobile compact bottom row (socials + trust pill strip) */}
-      <div className="sm:hidden absolute inset-x-4 bottom-6 z-20 flex flex-col items-center gap-3">
-        {activeSocials.length > 0 && (
-          <div className="flex items-center justify-center gap-2 flex-wrap">
-            {activeSocials.map((s) => (
-              <a
-                key={s.key}
-                href={settings[s.key]}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={s.label}
-                className="w-9 h-9 rounded-full bg-black/35 backdrop-blur-md border border-white/35 text-white flex items-center justify-center micro-press"
-              >
-                {s.icon}
-              </a>
-            ))}
-          </div>
-        )}
-        <div className="flex items-center justify-center gap-1.5 flex-wrap">
-          {HERO_TRUST_POINTS.slice(0, 3).map(({ icon: Icon, text }) => (
-            <span
-              key={text}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/35 backdrop-blur-md border border-white/20 text-white text-[10px] font-semibold"
+      {/* Mobile Bottom Social Row (positioned cleanly above compact floating buttons) */}
+      {activeSocials.length > 0 && (
+        <div className="sm:hidden absolute inset-x-4 bottom-16 z-20 flex items-center justify-center gap-2.5">
+          {activeSocials.map((s) => (
+            <a
+              key={s.key}
+              href={settings[s.key]}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={s.label}
+              className="w-9 h-9 rounded-full bg-[#0C1B33]/55 backdrop-blur-md border border-white/30 text-white flex items-center justify-center active:scale-95 transition-transform"
             >
-              <Icon className="w-3 h-3 text-sky-300" />
-              {text}
-            </span>
+              {s.icon}
+            </a>
           ))}
         </div>
-      </div>
+      )}
     </section>
   );
 }

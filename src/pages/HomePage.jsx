@@ -6,6 +6,7 @@ import {
 import Hero3D from '../components/Hero3D.jsx';
 import ServiceIcon from '../components/IconMap.jsx';
 import ServicesMarquee from '../components/ServicesMarquee.jsx';
+import SmartMarquee from '../components/SmartMarquee.jsx';
 import BeforeAfterSlider from '../components/BeforeAfterSlider.jsx';
 import HowItWorksStory from '../components/HowItWorksStory.jsx';
 import Reveal from '../components/Reveal.jsx';
@@ -212,57 +213,85 @@ export default function HomePage({ data, navigate }) {
         {/* Draggable / Arrow / Keyboard Scrollable Featured Marquee */}
         {featured.length > 0 && <ServicesMarquee services={featured} navigate={navigate} />}
 
-        {/* Specialist Services Grid (with Category Pill under each service) */}
+        {/* Specialist Services Marquee (Mobile & Desktop) + Link to Dedicated /services Page */}
         {more.length > 0 && (
-          <Reveal variant="scale" className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 mt-14 pt-12 border-t border-slate-200">
-            <div className="mb-8">
+          <div className="mt-14 pt-12 border-t border-slate-200">
+            <Reveal variant="up" className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <SectionHeading>
                 {activeCat === 'all' ? 'Specialist Services' : `${catMap[activeCat]?.name || 'Category'} Services`}
               </SectionHeading>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {more.map((s) => (
+              <button
+                type="button"
+                onClick={() => navigate('/services')}
+                className="icon-nudge text-sm font-bold text-[#0C1B33] hover:text-sky-600 inline-flex items-center gap-1.5 border-b-2 border-sky-500 pb-1 self-start sm:self-auto micro-press focus-ring cursor-pointer"
+              >
+                View all services
+                <ArrowRight className="w-4 h-4 icon-nudge-target" />
+              </button>
+            </Reveal>
+
+            <SmartMarquee
+              items={more}
+              autoScroll
+              ariaLabel="Specialist services"
+              trackClassName="gap-4 sm:gap-5 px-5 sm:px-14 py-9"
+              itemKey={(s, idx) => `${s.slug}-${idx}`}
+              renderItem={(s, idx, isSelected) => (
                 <article
-                  key={s.slug}
-                  className="group bg-[#F4F7FB] hover:bg-[#0C1B33] rounded-2xl border border-slate-200 hover:border-sky-400 p-5 transition-all duration-300 hover:-translate-y-2.5 hover:shadow-2xl flex flex-col"
+                  className={`w-[258px] sm:w-[295px] rounded-2xl border overflow-hidden flex flex-col transition-all duration-300 ${
+                    isSelected
+                      ? 'bg-[#0C1B33] text-white border-sky-400 shadow-[0_24px_50px_-14px_rgba(12,27,51,0.38)]'
+                      : 'bg-[#F4F7FB] text-[#0C1B33] border-slate-200 shadow-sm'
+                  }`}
                 >
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <div className="w-11 h-11 rounded-2xl bg-white group-hover:bg-sky-500 text-sky-600 group-hover:text-white border border-slate-200 group-hover:border-sky-400 flex items-center justify-center shadow-sm transition-colors">
-                      <ServiceIcon name={s.icon} className="w-5 h-5" />
-                    </div>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white group-hover:bg-white/10 text-sky-700 group-hover:text-sky-200 text-[10px] font-bold border border-slate-200 group-hover:border-white/15">
-                      <Tag className="w-2.5 h-2.5" />
-                      {s.category_name || catMap[s.category_slug]?.name || 'General'}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/service/${s.slug}`)}
-                    className="text-left font-display font-bold text-sm text-[#0C1B33] group-hover:text-sky-300 transition-colors cursor-pointer"
-                  >
-                    {s.name}
-                  </button>
-                  <p className="mt-1.5 text-xs text-slate-600 group-hover:text-slate-300 leading-relaxed flex-1 transition-colors">{s.short_desc}</p>
-                  <div className="mt-4 flex items-center gap-2">
+                  {s.image_url && (
                     <button
                       type="button"
                       onClick={() => navigate(`/service/${s.slug}`)}
-                      className="flex-1 h-9 rounded-xl bg-white/90 group-hover:bg-white/15 text-[#0C1B33] group-hover:text-white text-xs font-bold border border-slate-200 group-hover:border-white/20 transition-all cursor-pointer"
+                      className="aspect-[16/9] w-full bg-slate-200 overflow-hidden cursor-pointer"
                     >
-                      Details
+                      <img src={s.image_url} alt={s.name} draggable={false} className="w-full h-full object-cover" loading="lazy" />
                     </button>
+                  )}
+                  <div className="p-4 sm:p-5 flex flex-col flex-1">
+                    <div className="flex items-start justify-between gap-2 mb-3">
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center border shadow-sm transition-colors ${isSelected ? 'bg-sky-500 text-white border-sky-400' : 'bg-white text-sky-600 border-slate-200'}`}>
+                        <ServiceIcon name={s.icon} className="w-5 h-5" />
+                      </div>
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${isSelected ? 'bg-white/10 text-sky-200 border-white/15' : 'bg-white text-sky-700 border-slate-200'}`}>
+                        <Tag className="w-2.5 h-2.5" />
+                        {s.category_name || catMap[s.category_slug]?.name || 'General'}
+                      </span>
+                    </div>
                     <button
                       type="button"
-                      onClick={() => navigate(`/book?service=${encodeURIComponent(s.name)}&category=${encodeURIComponent(s.category_slug || '')}`)}
-                      className="flex-1 h-9 rounded-xl bg-[#0C1B33] group-hover:bg-sky-400 text-white group-hover:text-[#0C1B33] text-xs font-bold transition-all cursor-pointer"
+                      onClick={() => navigate(`/service/${s.slug}`)}
+                      className={`text-left font-display font-bold text-sm transition-colors cursor-pointer ${isSelected ? 'text-sky-300' : 'text-[#0C1B33] hover:text-sky-600'}`}
                     >
-                      Book
+                      {s.name}
                     </button>
+                    <p className={`mt-1.5 text-xs leading-relaxed line-clamp-2 flex-1 ${isSelected ? 'text-slate-300' : 'text-slate-600'}`}>{s.short_desc}</p>
+                    <div className="mt-4 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/service/${s.slug}`)}
+                        className={`flex-1 h-9 rounded-xl text-xs font-bold border transition-all cursor-pointer ${isSelected ? 'bg-white/15 text-white border-white/20 hover:bg-white/25' : 'bg-white text-[#0C1B33] border-slate-200 hover:bg-slate-100'}`}
+                      >
+                        Details
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/book?service=${encodeURIComponent(s.name)}&category=${encodeURIComponent(s.category_slug || '')}`)}
+                        className={`flex-1 h-9 rounded-xl text-xs font-bold transition-all cursor-pointer ${isSelected ? 'bg-sky-400 text-[#0C1B33] hover:bg-sky-300' : 'bg-[#0C1B33] text-white hover:bg-sky-600'}`}
+                      >
+                        Book
+                      </button>
+                    </div>
                   </div>
                 </article>
-              ))}
-            </div>
-          </Reveal>
+              )}
+            />
+          </div>
         )}
       </section>
 
@@ -281,31 +310,39 @@ export default function HomePage({ data, navigate }) {
             </button>
           </Reveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {(amc_plans.length > 0 ? amc_plans : [
+        </div>
+        <div className="mt-4">
+          <SmartMarquee
+            items={amc_plans.length > 0 ? amc_plans : [
               { id: 1, name: 'Apartment Essential', subtitle: 'Studios, 1BR & 2BR', features: ['2 AC preventive services / yr', 'Electrical & DB safety check', 'Priority 24/7 dispatch'], is_popular: false },
               { id: 2, name: 'Villa Complete Care', subtitle: 'Townhouses & Villas', features: ['3 AC services across all zones', '2 plumbing & electrical audits', 'Water tank sanitization check'], is_popular: true },
               { id: 3, name: 'Commercial Pro', subtitle: 'Offices & Retail', features: ['Quarterly HVAC deep service', 'Off-hours visit scheduling', 'Monthly maintenance report'], is_popular: false }
-            ]).map((p, idx) => {
+            ]}
+            autoScroll={false}
+            ariaLabel="Annual maintenance contract plans"
+            trackClassName="gap-4 sm:gap-5 px-5 sm:px-14 py-8 justify-start md:justify-center"
+            itemKey={(p, idx) => p.id || `${p.name}-${idx}`}
+            renderItem={(p, idx, isSelected) => {
               const Icon = idx === 1 ? Sparkles : idx === 2 ? Building2 : Home;
               const dark = Boolean(p.is_popular);
               const items = Array.isArray(p.features) ? p.features.slice(0, 4) : [];
               return (
                 <div
-                  key={p.id || p.name}
-                  className={`rounded-3xl p-6 border flex flex-col transition-all duration-300 hover:-translate-y-2 hover:shadow-xl ${
-                    dark ? 'bg-[#0C1B33] text-white border-[#0C1B33] shadow-xl' : 'bg-white text-[#0C1B33] border-slate-200 shadow-sm'
-                  }`}
+                  className={`w-[262px] sm:w-[320px] rounded-3xl p-5 sm:p-6 border flex flex-col transition-all duration-300 ${
+                    dark
+                      ? 'bg-[#0C1B33] text-white border-[#0C1B33] shadow-xl'
+                      : 'bg-white text-[#0C1B33] border-slate-200 shadow-sm'
+                  } ${isSelected ? 'ring-2 ring-sky-400 shadow-2xl' : ''}`}
                 >
-                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center mb-4 ${dark ? 'bg-sky-500 text-white' : 'bg-sky-50 text-sky-600'}`}>
+                  <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center mb-3.5 ${dark ? 'bg-sky-500 text-white' : 'bg-sky-50 text-sky-600'}`}>
                     <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="font-display font-bold text-lg">{p.name}</h3>
+                  <h3 className="font-display font-bold text-base sm:text-lg">{p.name}</h3>
                   <p className={`text-xs mt-0.5 ${dark ? 'text-sky-200' : 'text-slate-500'}`}>{p.subtitle}</p>
-                  <ul className="mt-4 space-y-2 flex-1">
+                  <ul className="mt-3.5 space-y-2 flex-1">
                     {items.map((it) => (
-                      <li key={it} className="flex items-center gap-2 text-xs sm:text-sm">
-                        <CheckCircle2 className={`w-4 h-4 shrink-0 ${dark ? 'text-emerald-400' : 'text-emerald-600'}`} />
+                      <li key={it} className="flex items-start gap-2 text-xs sm:text-sm">
+                        <CheckCircle2 className={`w-4 h-4 shrink-0 mt-0.5 ${dark ? 'text-emerald-400' : 'text-emerald-600'}`} />
                         <span className={dark ? 'text-slate-200' : 'text-slate-600'}>{it}</span>
                       </li>
                     ))}
@@ -321,8 +358,8 @@ export default function HomePage({ data, navigate }) {
                   </button>
                 </div>
               );
-            })}
-          </div>
+            }}
+          />
         </div>
       </section>
 
@@ -379,57 +416,67 @@ export default function HomePage({ data, navigate }) {
               </button>
             </Reveal>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-              {technicians.map((t, idx) => {
-                const catLabel = t.category_slug === 'all'
-                  ? 'All-Rounder'
-                  : (catMap[t.category_slug]?.name || 'Specialist');
-                const statusCls = STATUS_DOT[t.availability_status] || STATUS_DOT.available;
-                return (
-                  <Reveal key={t.id || t.name} variant="scale" delay={idx * 45}>
-                    <article className="h-full bg-[#F8FAFC] hover:bg-white rounded-2xl border border-slate-200 p-5 flex flex-col items-start card-3d">
-                      <div className="flex items-start justify-between w-full mb-4">
-                        {t.image_url ? (
-                          <img
-                            src={t.image_url}
-                            alt={t.name}
-                            className="w-12 h-12 rounded-2xl object-cover border border-slate-200 shadow-sm"
-                          />
-                        ) : (
-                          <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${AVATAR_TONES[idx % AVATAR_TONES.length]} text-white font-display font-extrabold text-sm flex items-center justify-center shadow-sm`}>
-                            {getInitials(t.name)}
-                          </div>
-                        )}
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 bg-white px-2 py-0.5 rounded-full border border-slate-200">
-                          <span className={`w-1.5 h-1.5 rounded-full ${statusCls}`} />
-                          {t.availability_status === 'busy' ? 'Busy' : t.availability_status === 'off_duty' ? 'Off Duty' : 'Ready'}
-                        </span>
-                      </div>
-                      <h3 className="font-display font-bold text-base text-[#0C1B33] leading-snug">{t.name}</h3>
-                      <p className="mt-1 text-xs font-semibold text-sky-700">{t.specialty}</p>
-                      <span className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 text-[10px] font-bold">
-                        <Tag className="w-2.5 h-2.5" />
-                        {catLabel}
-                      </span>
-                      {t.assigned_areas && (
-                        <p className="mt-2.5 text-[11px] text-slate-500 flex items-center gap-1">
-                          <MapPin className="w-3 h-3 shrink-0 text-slate-400" />
-                          <span className="truncate">{t.assigned_areas}</span>
-                        </p>
-                      )}
-                      <div className="mt-auto pt-3 border-t border-slate-200/80 w-full flex items-center justify-between text-[11px] text-slate-500 font-medium mt-3">
-                        <span className="inline-flex items-center gap-1">
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                          Verified
-                        </span>
-                        <span>{t.experience || 'Dubai Crew'}</span>
-                      </div>
-                    </article>
-                  </Reveal>
-                );
-              })}
-            </div>
           </div>
+          <SmartMarquee
+            items={technicians}
+            autoScroll
+            ariaLabel="Our field specialists"
+            trackClassName="gap-4 sm:gap-5 px-5 sm:px-14 py-8"
+            itemKey={(t, idx) => t.id || `${t.name}-${idx}`}
+            renderItem={(t, idx, isSelected) => {
+              const catLabel = t.category_slug === 'all'
+                ? 'All-Rounder'
+                : (catMap[t.category_slug]?.name || 'Specialist');
+              const statusCls = STATUS_DOT[t.availability_status] || STATUS_DOT.available;
+              return (
+                <article
+                  className={`w-[235px] sm:w-[265px] rounded-2xl border p-5 flex flex-col items-start transition-all duration-300 ${
+                    isSelected
+                      ? 'bg-white border-sky-400 shadow-[0_24px_50px_-14px_rgba(12,27,51,0.28)]'
+                      : 'bg-[#F8FAFC] border-slate-200 shadow-sm'
+                  }`}
+                >
+                  <div className="flex items-start justify-between w-full mb-4">
+                    {t.image_url ? (
+                      <img
+                        src={t.image_url}
+                        alt={t.name}
+                        draggable={false}
+                        className="w-12 h-12 rounded-2xl object-cover border border-slate-200 shadow-sm"
+                      />
+                    ) : (
+                      <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${AVATAR_TONES[idx % AVATAR_TONES.length]} text-white font-display font-extrabold text-sm flex items-center justify-center shadow-sm`}>
+                        {getInitials(t.name)}
+                      </div>
+                    )}
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-600 bg-white px-2 py-0.5 rounded-full border border-slate-200">
+                      <span className={`w-1.5 h-1.5 rounded-full ${statusCls}`} />
+                      {t.availability_status === 'busy' ? 'Busy' : t.availability_status === 'off_duty' ? 'Off Duty' : 'Ready'}
+                    </span>
+                  </div>
+                  <h3 className="font-display font-bold text-base text-[#0C1B33] leading-snug">{t.name}</h3>
+                  <p className="mt-1 text-xs font-semibold text-sky-700">{t.specialty}</p>
+                  <span className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 text-[10px] font-bold">
+                    <Tag className="w-2.5 h-2.5" />
+                    {catLabel}
+                  </span>
+                  {t.assigned_areas && (
+                    <p className="mt-2.5 text-[11px] text-slate-500 flex items-center gap-1 w-full">
+                      <MapPin className="w-3 h-3 shrink-0 text-slate-400" />
+                      <span className="truncate">{t.assigned_areas}</span>
+                    </p>
+                  )}
+                  <div className="mt-auto pt-3 border-t border-slate-200/80 w-full flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                    <span className="inline-flex items-center gap-1">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                      Verified
+                    </span>
+                    <span>{t.experience || 'Dubai Crew'}</span>
+                  </div>
+                </article>
+              );
+            }}
+          />
         </section>
       )}
 

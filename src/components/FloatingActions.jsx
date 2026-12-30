@@ -26,20 +26,18 @@ export default function FloatingActions({ settings, navigate }) {
 
   return (
     <>
-      {/* BOTTOM-LEFT: Premium Glassmorphic Annual Plans Button */}
       <button
         type="button"
         onClick={() => navigate('/amc')}
         title="Annual Maintenance Plans"
-        className="fixed bottom-20 md:bottom-6 left-4 md:left-6 z-50 h-11 px-4 rounded-2xl bg-white/75 backdrop-blur-xl border border-white/80 shadow-[0_10px_30px_rgba(12,27,51,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] hover:bg-white/95 hover:-translate-y-0.5 text-[#0C1B33] inline-flex items-center gap-2 text-xs font-bold tracking-tight transition-all duration-200 micro-press focus-ring cursor-pointer"
+        className="fixed bottom-3.5 md:bottom-6 left-3.5 md:left-6 z-50 h-10 md:h-11 px-3.5 md:px-4 rounded-full bg-white/80 backdrop-blur-xl border border-white/90 shadow-[0_8px_24px_rgba(12,27,51,0.16),inset_0_1px_0_rgba(255,255,255,0.95)] hover:bg-white hover:-translate-y-0.5 text-[#0C1B33] inline-flex items-center gap-1.5 text-[11px] md:text-xs font-bold tracking-tight transition-all duration-200 active:scale-95 focus-ring cursor-pointer"
       >
-        <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#0C1B33] to-sky-600 text-sky-200 flex items-center justify-center shrink-0">
-          <ShieldCheck className="w-3.5 h-3.5" />
+        <span className="w-5 h-5 md:w-6 md:h-6 rounded-full bg-gradient-to-br from-[#0C1B33] to-sky-600 text-sky-200 flex items-center justify-center shrink-0">
+          <ShieldCheck className="w-3 h-3 md:w-3.5 md:h-3.5" />
         </span>
         <span>Annual Plans</span>
       </button>
 
-      {/* BOTTOM-RIGHT: Scroll Top + Official WhatsApp Logo Button */}
       <div className="hidden md:flex fixed bottom-6 right-6 z-50 flex-col items-end gap-3">
         {showTop && (
           <button
@@ -54,7 +52,7 @@ export default function FloatingActions({ settings, navigate }) {
         <a
           href={waHref}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           aria-label="Chat on WhatsApp"
           title="Chat on WhatsApp"
           className="w-14 h-14 rounded-full bg-[#25D366] hover:bg-[#20BD5A] hover:scale-105 text-white shadow-[0_10px_28px_rgba(37,211,102,0.45)] flex items-center justify-center transition-all micro-press focus-ring"

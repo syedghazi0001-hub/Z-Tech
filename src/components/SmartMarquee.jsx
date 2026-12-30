@@ -5,50 +5,60 @@ export default function SmartMarquee({
   items = [],
   renderItem,
   itemKey,
-  autoScroll = true,
-  speed = 42,
-  trackClassName = 'gap-6 px-10 sm:px-20 py-12',
+  loop = false,
+  autoScroll = false,
+  speed = 32,
+  desktopCols = 3,
   globalKeyboard = false,
   ariaLabel = 'Scrollable cards'
 }) {
   const scrollerRef = useRef(null);
   const cardRefs = useRef([]);
-  const [centerIdx, setCenterIdx] = useState(0);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const activeIdxRef = useRef(0);
   const dragRef = useRef({ active: false, startX: 0, scrollLeft: 0 });
-  const centerIdxRef = useRef(0);
+  const rafScrollRef = useRef(null);
 
   const count = items.length;
-  // Duplicate items for seamless continuous infinite loop whenever we have 2+ items
-  const displayItems = count >= 2 ? [...items, ...items] : items;
+  const shouldLoop = Boolean(loop && count >= 2);
+  const displayItems = shouldLoop ? [...items, ...items] : items;
 
-  const updateCenterSpotlight = () => {
-    const container = scrollerRef.current;
-    if (!container || displayItems.length === 0) return;
-    const centerPos = container.scrollLeft + container.clientWidth / 2;
-    let bestIdx = 0;
-    let bestDist = Infinity;
-    for (let i = 0; i < displayItems.length; i++) {
-      const el = cardRefs.current[i];
-      if (!el) continue;
-      const elCenter = el.offsetLeft + el.offsetWidth / 2;
-      const dist = Math.abs(centerPos - elCenter);
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestIdx = i;
-      }
-    }
-    if (bestIdx !== centerIdxRef.current) {
-      centerIdxRef.current = bestIdx;
-      setCenterIdx(bestIdx);
+  const setActiveSafe = (idx) => {
+    if (idx !== activeIdxRef.current) {
+      activeIdxRef.current = idx;
+      setActiveIdx(idx);
     }
   };
 
+  // Throttled center detection (only runs on scroll event via rAF — ZERO idle lag!)
+  const scheduleCenterCheck = () => {
+    if (rafScrollRef.current) return;
+    rafScrollRef.current = requestAnimationFrame(() => {
+      rafScrollRef.current = null;
+      const el = scrollerRef.current;
+      if (!el || displayItems.length === 0) return;
+      const center = el.scrollLeft + el.clientWidth / 2;
+      let best = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < displayItems.length; i++) {
+        const node = cardRefs.current[i];
+        if (!node) continue;
+        const dist = Math.abs(center - (node.offsetLeft + node.offsetWidth / 2));
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = i;
+        }
+      }
+      setActiveSafe(best);
+    });
+  };
+
+  // Gentle auto-scroll ONLY for looping marquees (pauses immediately on hover or drag)
   useEffect(() => {
     const el = scrollerRef.current;
-    if (!el || displayItems.length === 0) return;
-
-    // Initial center highlight
-    requestAnimationFrame(updateCenterSpotlight);
+    if (!el || !autoScroll || !shouldLoop) return;
 
     let rafId;
     let last = performance.now();
@@ -56,51 +66,63 @@ export default function SmartMarquee({
     const tick = (now) => {
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
-
-      if (autoScroll && !dragRef.current.active && count >= 2) {
+      if (!isPaused && !dragRef.current.active && el.scrollWidth > el.clientWidth + 4) {
         el.scrollLeft += speed * dt;
         const half = el.scrollWidth / 2;
         if (half > 0 && el.scrollLeft >= half) {
           el.scrollLeft -= half;
         }
       }
-      updateCenterSpotlight();
       rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [autoScroll, speed, count, displayItems.length]);
+  }, [autoScroll, shouldLoop, isPaused, speed]);
 
-  const stepBy = (dir) => {
+  const selectCard = (targetIdx) => {
     const el = scrollerRef.current;
     if (!el || displayItems.length === 0) return;
-    const stepPx = cardRefs.current[0]?.offsetWidth ? cardRefs.current[0].offsetWidth + 24 : 310;
-    el.scrollBy({ left: dir * stepPx, behavior: 'smooth' });
+    const total = displayItems.length;
+    const clamped = shouldLoop
+      ? ((targetIdx % total) + total) % total
+      : Math.max(0, Math.min(total - 1, targetIdx));
+    setActiveSafe(clamped);
+    setIsPaused(true);
+    const node = cardRefs.current[clamped];
+    if (node) {
+      const left = node.offsetLeft - el.clientWidth / 2 + node.offsetWidth / 2;
+      el.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    }
   };
 
+  // Keyboard arrow navigation (only active while hovered or when globalKeyboard is enabled)
   useEffect(() => {
-    if (!globalKeyboard) return;
+    if (!globalKeyboard && !isPaused) return;
     const onKey = (e) => {
       const tag = e.target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
-      if (e.key === 'ArrowRight') stepBy(1);
-      if (e.key === 'ArrowLeft') stepBy(-1);
+      if (e.key === 'ArrowRight') {
+        selectCard(activeIdxRef.current + 1);
+      } else if (e.key === 'ArrowLeft') {
+        selectCard(activeIdxRef.current - 1);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [globalKeyboard, displayItems.length]);
+  }, [globalKeyboard, isPaused, displayItems.length, shouldLoop]);
 
   const onPointerDown = (e) => {
     const el = scrollerRef.current;
     if (!el || e.target.closest('button, a')) return;
     dragRef.current = { active: true, startX: e.pageX, scrollLeft: el.scrollLeft };
+    setIsPaused(true);
   };
 
   const onPointerMove = (e) => {
     if (!dragRef.current.active || !scrollerRef.current) return;
     const dx = e.pageX - dragRef.current.startX;
-    scrollerRef.current.scrollLeft = dragRef.current.scrollLeft - dx * 1.25;
+    scrollerRef.current.scrollLeft = dragRef.current.scrollLeft - dx * 1.15;
   };
 
   const onPointerUp = () => {
@@ -109,49 +131,67 @@ export default function SmartMarquee({
 
   if (count === 0) return null;
 
+  // On laptop/desktop show exactly 3 cards at a time cleanly; on mobile show compact swipeable card (~82vw)
+  const itemWidthCls =
+    desktopCols === 3
+      ? 'w-[78vw] max-w-[300px] sm:w-[320px] lg:w-[calc((100%-3rem)/3)] lg:max-w-none'
+      : 'w-[74vw] max-w-[270px] sm:w-[290px] lg:w-[calc((100%-3rem)/3)] lg:max-w-none';
+
   return (
-    <div className="relative" aria-label={ariaLabel}>
+    <div
+      className="relative max-w-7xl mx-auto"
+      aria-label={ariaLabel}
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => {
+        setIsPaused(false);
+        dragRef.current.active = false;
+      }}
+    >
+      {/* Desktop-ONLY Arrow Buttons (HIDDEN completely on mobile!) */}
       <button
         type="button"
-        onClick={() => stepBy(-1)}
+        onClick={() => selectCard(activeIdxRef.current - 1)}
         aria-label="Previous item"
-        className="btn-talk flex absolute left-2 sm:left-4 lg:left-6 top-1/2 -translate-y-1/2 z-40 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-[#0C1B33] text-[#0C1B33] hover:text-white border border-slate-200 shadow-lg items-center justify-center cursor-pointer"
+        className="hidden md:flex btn-talk absolute -left-3 lg:-left-5 top-1/2 -translate-y-1/2 z-40 w-11 h-11 rounded-full bg-white hover:bg-[#0C1B33] text-[#0C1B33] hover:text-white border border-slate-200 shadow-lg items-center justify-center cursor-pointer"
       >
-        <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+        <ChevronLeft className="w-5 h-5" />
       </button>
 
       <button
         type="button"
-        onClick={() => stepBy(1)}
+        onClick={() => selectCard(activeIdxRef.current + 1)}
         aria-label="Next item"
-        className="btn-talk flex absolute right-2 sm:right-4 lg:right-6 top-1/2 -translate-y-1/2 z-40 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-[#0C1B33] text-[#0C1B33] hover:text-white border border-slate-200 shadow-lg items-center justify-center cursor-pointer"
+        className="hidden md:flex btn-talk absolute -right-3 lg:-right-5 top-1/2 -translate-y-1/2 z-40 w-11 h-11 rounded-full bg-white hover:bg-[#0C1B33] text-[#0C1B33] hover:text-white border border-slate-200 shadow-lg items-center justify-center cursor-pointer"
       >
-        <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+        <ChevronRight className="w-5 h-5" />
       </button>
 
       <div
         ref={scrollerRef}
+        onScroll={scheduleCenterCheck}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        onPointerLeave={onPointerUp}
-        onScroll={updateCenterSpotlight}
-        className={`flex items-center overflow-x-auto no-scrollbar cursor-grab active:cursor-grabbing select-none ${trackClassName}`}
+        className="flex items-stretch gap-5 lg:gap-6 overflow-x-auto no-scrollbar px-5 md:px-2 py-10 cursor-grab active:cursor-grabbing select-none snap-x snap-mandatory md:snap-none"
       >
         {displayItems.map((item, idx) => {
-          const isCenter = centerIdx === idx;
+          const isSelected = activeIdx === idx;
           return (
             <div
-              key={itemKey ? `${itemKey(item, idx)}-m${idx}` : idx}
+              key={itemKey ? `${itemKey(item, idx)}-i${idx}` : idx}
               ref={(node) => { cardRefs.current[idx] = node; }}
-              className={`shrink-0 flex transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
-                isCenter
-                  ? 'z-30 scale-[1.09] sm:scale-[1.11] -translate-y-3 sm:-translate-y-4 opacity-100'
-                  : 'z-10 scale-[0.9] sm:scale-[0.92] translate-y-1 opacity-70'
+              onMouseEnter={() => {
+                setIsPaused(true);
+                setActiveSafe(idx);
+              }}
+              className={`shrink-0 snap-center flex flex-col transition-transform duration-300 ease-out will-change-transform ${itemWidthCls} ${
+                isSelected
+                  ? 'z-30 -translate-y-2.5 scale-[1.03] opacity-100'
+                  : 'z-10 translate-y-0 scale-[0.97] opacity-85'
               }`}
             >
-              {renderItem(item, idx % count, isCenter)}
+              {renderItem(item, idx % count, isSelected)}
             </div>
           );
         })}

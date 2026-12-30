@@ -248,13 +248,13 @@ export default function HomePage({ data, navigate }) {
 
             <SmartMarquee
               items={more}
-              autoScroll
+              loop={false}
+              autoScroll={false}
               ariaLabel="Specialist services"
-              trackClassName="gap-6 px-8 sm:px-16 py-12"
               itemKey={(s, idx) => `${s.slug}-${idx}`}
               renderItem={(s, idx, isSelected) => (
                 <article
-                  className={`w-[258px] sm:w-[295px] rounded-2xl border overflow-hidden flex flex-col transition-all duration-300 ${
+                  className={`w-full h-full rounded-2xl border overflow-hidden flex flex-col transition-all duration-300 ${
                     isSelected
                       ? 'bg-[#0C1B33] text-white border-sky-400 shadow-[0_24px_50px_-14px_rgba(12,27,51,0.38)]'
                       : 'bg-[#F4F7FB] text-[#0C1B33] border-slate-200 shadow-sm'
@@ -334,9 +334,9 @@ export default function HomePage({ data, navigate }) {
               { id: 2, name: 'Villa Complete Care', subtitle: 'Townhouses & Villas', features: ['3 AC services across all zones', '2 plumbing & electrical audits', 'Water tank sanitization check'], is_popular: true },
               { id: 3, name: 'Commercial Pro', subtitle: 'Offices & Retail', features: ['Quarterly HVAC deep service', 'Off-hours visit scheduling', 'Monthly maintenance report'], is_popular: false }
             ]}
-            autoScroll
+            loop={false}
+            autoScroll={false}
             ariaLabel="Annual maintenance contract plans"
-            trackClassName="gap-6 px-8 sm:px-16 py-12"
             itemKey={(p, idx) => p.id || `${p.name}-${idx}`}
             renderItem={(p, idx, isSelected) => {
               const Icon = idx === 1 ? Sparkles : idx === 2 ? Building2 : Home;
@@ -344,7 +344,7 @@ export default function HomePage({ data, navigate }) {
               const items = Array.isArray(p.features) ? p.features.slice(0, 4) : [];
               return (
                 <div
-                  className={`w-[262px] sm:w-[320px] rounded-3xl p-5 sm:p-6 border flex flex-col transition-all duration-300 ${
+                  className={`w-full h-full rounded-3xl p-5 sm:p-6 border flex flex-col transition-all duration-300 ${
                     dark
                       ? 'bg-[#0C1B33] text-white border-[#0C1B33] shadow-xl'
                       : 'bg-white text-[#0C1B33] border-slate-200 shadow-sm'
@@ -435,9 +435,9 @@ export default function HomePage({ data, navigate }) {
           </div>
           <SmartMarquee
             items={technicians}
-            autoScroll
+            loop={true}
+            autoScroll={true}
             ariaLabel="Our field specialists"
-            trackClassName="gap-6 px-8 sm:px-16 py-12"
             itemKey={(t, idx) => t.id || `${t.name}-${idx}`}
             renderItem={(t, idx, isSelected) => {
               const catLabel = t.category_slug === 'all'
@@ -446,7 +446,7 @@ export default function HomePage({ data, navigate }) {
               const statusCls = STATUS_DOT[t.availability_status] || STATUS_DOT.available;
               return (
                 <article
-                  className={`w-[235px] sm:w-[265px] rounded-2xl border p-5 flex flex-col items-start transition-all duration-300 ${
+                  className={`w-full h-full rounded-2xl border p-5 flex flex-col items-start transition-all duration-300 ${
                     isSelected
                       ? 'bg-white border-sky-400 shadow-[0_24px_50px_-14px_rgba(12,27,51,0.28)]'
                       : 'bg-[#F8FAFC] border-slate-200 shadow-sm'

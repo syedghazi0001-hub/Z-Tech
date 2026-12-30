@@ -9,14 +9,14 @@ export default function ServicesMarquee({ services, navigate }) {
   return (
     <SmartMarquee
       items={services}
-      autoScroll
+      loop={false}
+      autoScroll={false}
       globalKeyboard
       ariaLabel="Featured technical services"
-      trackClassName="gap-6 px-8 sm:px-16 py-12"
       itemKey={(s, idx) => `${s.slug}-${idx}`}
       renderItem={(s, idx, isSelected) => (
         <article
-          className={`relative w-[270px] sm:w-[335px] bg-white rounded-3xl border overflow-hidden flex flex-col transition-all duration-300 ${
+          className={`relative w-full h-full bg-white rounded-3xl border overflow-hidden flex flex-col transition-all duration-300 ${
             isSelected
               ? 'border-sky-400 shadow-[0_28px_60px_-16px_rgba(12,27,51,0.32)]'
               : 'border-slate-200 shadow-sm'

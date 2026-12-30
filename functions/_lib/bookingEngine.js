@@ -10,7 +10,7 @@ import { bumpDataVersion, writeAuditLog } from './dbEngine.js';
 import { buildBookingWhatsAppMessage, buildWhatsAppUrl } from './whatsappEngine.js';
 
 export const ALLOWED_STATUSES = ['new', 'confirmed', 'assigned', 'completed', 'cancelled'];
-const ALLOWED_TYPES = ['service', 'site_visit', 'amc'];
+const ALLOWED_TYPES = ['service', 'site_visit', 'amc', 'monthly', 'package'];
 
 export async function createPublicBooking(env, request, body) {
   const spam = checkSpamShield(body);
@@ -29,7 +29,7 @@ export async function createPublicBooking(env, request, body) {
   const name = sanitizeText(body?.name, 80);
   const phone = normalizePhone(body?.phone);
   const alt_phone = body?.alt_phone ? (normalizePhone(body.alt_phone) || sanitizeText(body.alt_phone, 24)) : '';
-  const service = sanitizeText(body?.service, 80) || (booking_type === 'amc' ? 'Annual Maintenance Contract' : 'General Maintenance');
+  const service = sanitizeText(body?.service, 300) || (booking_type === 'amc' ? 'Annual Maintenance Contract' : 'General Maintenance');
   const area = sanitizeText(body?.area, 80);
   const address = sanitizeText(body?.address, 260);
   const location_lat = sanitizeText(body?.location_lat, 24);

@@ -2,13 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ShieldCheck, LogOut, RefreshCw, Download, Trash2, MessageCircle, Plus, Save,
   CalendarCheck2, Users, Wrench, MapPin, HelpCircle, Phone, FileText, Layers,
-  PanelLeftClose, PanelLeftOpen, Menu, X, ExternalLink, Eye, Pencil, CheckCircle2, ClipboardList, Image as ImageIcon
+  PanelLeftClose, PanelLeftOpen, Menu, X, ExternalLink, Eye, Pencil, CheckCircle2, ClipboardList, Image as ImageIcon, Package
 } from 'lucide-react';
 import { apiFetch, buildWaLink } from '../lib/api.js';
 import ImageUploadField from '../components/ImageUploadField.jsx';
 
 const SIDEBAR_ITEMS = [
   { id: 'bookings', label: 'Bookings', icon: CalendarCheck2 },
+  { id: 'package_clients', label: 'Package Clients', icon: Package },
   { id: 'categories', label: 'Categories', icon: Layers },
   { id: 'services', label: 'Services', icon: Wrench },
   { id: 'technicians', label: 'Technicians', icon: Users },
@@ -48,6 +49,9 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
   const [mobileDrawer, setMobileDrawer] = useState(false);
 
   const [bookings, setBookings] = useState([]);
+  const [pkgCatFilter, setPkgCatFilter] = useState('');
+  const [pkgTypeFilter, setPkgTypeFilter] = useState('all');
+  const [pkgSearch, setPkgSearch] = useState('');
   const [stats, setStats] = useState({ total: 0, byStatus: {}, logs: [] });
   const [settings, setSettings] = useState({});
   const [categories, setCategories] = useState([]);
@@ -635,6 +639,134 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
               </div>
             </div>
           )}
+
+
+          {/* TAB: PACKAGE CLIENTS (MONTHLY / ANNUAL / CUSTOM PACKAGES CATEGORY-WISE) */}
+          {tab === 'package_clients' && (() => {
+            const allPkg = bookings.filter((b) => ['package', 'monthly', 'amc'].includes(b.booking_type));
+            const catMap = Object.fromEntries(categories.map((c) => [c.slug, c.name]));
+            const filteredPkg = allPkg.filter((b) => {
+              if (pkgTypeFilter !== 'all' && b.booking_type !== pkgTypeFilter) return false;
+              if (pkgCatFilter && b.category_slug !== pkgCatFilter) return false;
+              if (pkgSearch.trim()) {
+                const q = pkgSearch.toLowerCase();
+                return [b.name, b.phone, b.area, b.service, b.ref_code].some((v) => String(v || '').toLowerCase().includes(q));
+              }
+              return true;
+            });
+            const countMonthly = allPkg.filter((b) => b.booking_type === 'monthly').length;
+            const countAnnual = allPkg.filter((b) => b.booking_type === 'amc').length;
+            const countCustom = allPkg.filter((b) => b.booking_type === 'package').length;
+
+            return (
+              <div className="space-y-5">
+                {/* Summary KPI Row */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  {[
+                    ['Total Package Clients', allPkg.length, 'bg-[#0C1B33] text-white'],
+                    ['Monthly Packages', countMonthly, 'bg-sky-600 text-white'],
+                    ['Annual Plans (AMC)', countAnnual, 'bg-emerald-600 text-white'],
+                    ['Custom Packages', countCustom, 'bg-indigo-600 text-white']
+                  ].map(([label, val, cls]) => (
+                    <div key={label} className={`rounded-2xl p-4 shadow-sm ${cls}`}>
+                      <div className="text-[11px] font-bold opacity-85 uppercase tracking-wide">{label}</div>
+                      <div className="font-display font-extrabold text-3xl mt-1">{val}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Search + Plan Type + Category Filters */}
+                <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <input
+                      type="text"
+                      value={pkgSearch}
+                      onChange={(e) => setPkgSearch(e.target.value)}
+                      placeholder="Search client, phone, area, or service..."
+                      className="flex-1 h-10 px-3.5 rounded-lg border border-slate-300 text-sm"
+                    />
+                    <select
+                      value={pkgTypeFilter}
+                      onChange={(e) => setPkgTypeFilter(e.target.value)}
+                      className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold"
+                    >
+                      <option value="all">All Plan Types</option>
+                      <option value="monthly">Monthly Package</option>
+                      <option value="amc">Annual Plan (AMC)</option>
+                      <option value="package">Custom Package</option>
+                    </select>
+                  </div>
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setPkgCatFilter('')}
+                      className={`px-3.5 h-8 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer ${!pkgCatFilter ? 'bg-[#0C1B33] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
+                    >
+                      All Categories ({allPkg.length})
+                    </button>
+                    {categories.map((c) => {
+                      const cnt = allPkg.filter((b) => b.category_slug === c.slug).length;
+                      const active = pkgCatFilter === c.slug;
+                      return (
+                        <button
+                          key={c.slug}
+                          type="button"
+                          onClick={() => setPkgCatFilter(active ? '' : c.slug)}
+                          className={`px-3.5 h-8 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer ${active ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-sky-50'}`}
+                        >
+                          {c.name} ({cnt})
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Clean Tabular View */}
+                <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#0C1B33] text-white text-xs uppercase">
+                        <th className="px-4 py-3.5">Date</th>
+                        <th className="px-4 py-3.5">Client</th>
+                        <th className="px-4 py-3.5">Plan Type</th>
+                        <th className="px-4 py-3.5">Category</th>
+                        <th className="px-4 py-3.5">Area</th>
+                        <th className="px-4 py-3.5">Services</th>
+                        <th className="px-4 py-3.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 text-sm">
+                      {filteredPkg.length === 0 ? (
+                        <tr><td colSpan={7} className="px-4 py-8 text-center text-xs text-slate-500">No package clients match the current filter yet.</td></tr>
+                      ) : filteredPkg.map((b) => (
+                        <tr key={b.id} className="hover:bg-slate-50">
+                          <td className="px-4 py-3 text-xs font-mono text-slate-600 whitespace-nowrap">{b.preferred_date}</td>
+                          <td className="px-4 py-3">
+                            <div className="font-bold text-[#0C1B33]">{b.name}</div>
+                            <div className="text-[11px] text-slate-500">{b.phone}</div>
+                          </td>
+                          <td className="px-4 py-3 text-xs font-bold uppercase text-sky-700 whitespace-nowrap">
+                            {b.booking_type === 'amc' ? 'Annual (AMC)' : b.booking_type === 'monthly' ? 'Monthly' : 'Custom Pkg'}
+                          </td>
+                          <td className="px-4 py-3 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                            {catMap[b.category_slug] || 'Multi-Category'}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-slate-700 whitespace-nowrap">{b.area}</td>
+                          <td className="px-4 py-3 text-xs text-slate-600 max-w-[240px] truncate" title={b.service}>{b.service}</td>
+                          <td className="px-4 py-3">
+                            <div className="flex justify-end gap-2">
+                              <button type="button" onClick={() => setViewBooking(b)} className="h-8 px-2.5 rounded-lg border border-slate-300 text-xs font-bold text-[#0C1B33] hover:bg-slate-100 inline-flex items-center gap-1 cursor-pointer"><Eye className="w-3.5 h-3.5" /> View</button>
+                              <button type="button" onClick={() => openWaDispatch(b)} className="h-8 px-2.5 rounded-lg bg-[#25D366] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"><MessageCircle className="w-3.5 h-3.5" /> Dispatch</button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* TAB: AMC PLANS */}
           {tab === 'amc' && (

@@ -5,6 +5,7 @@ import MobileStickyBar from './components/MobileStickyBar.jsx';
 import FloatingActions from './components/FloatingActions.jsx';
 import HomePage from './pages/HomePage.jsx';
 import BookPage from './pages/BookPage.jsx';
+import AmcPage from './pages/AmcPage.jsx';
 import ServicePage from './pages/ServicePage.jsx';
 import AreaPage from './pages/AreaPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
@@ -29,6 +30,7 @@ const FALLBACK = {
     snapchat_url: '',
     footer_credit: 'Demo preview by Syed Ghazi'
   },
+  categories: [],
   services: [],
   areas: [],
   faqs: [],
@@ -50,6 +52,7 @@ export default function App() {
           ...FALLBACK,
           ...res,
           settings: { ...FALLBACK.settings, ...res.settings },
+          categories: Array.isArray(res.categories) ? res.categories : [],
           technicians: Array.isArray(res.technicians) ? res.technicians : []
         });
       }
@@ -90,12 +93,22 @@ export default function App() {
     view = (
       <div className="pt-16">
         <BookPage
+          categories={data.categories}
           services={data.services}
           areas={data.areas}
+          settings={data.settings}
           prefillService={params.get('service') || ''}
+          prefillCategory={params.get('category') || ''}
           prefillArea={params.get('area') || ''}
+          prefillType={params.get('type') || 'service'}
           navigate={navigate}
         />
+      </div>
+    );
+  } else if (loc.pathname.startsWith('/amc')) {
+    view = (
+      <div className="pt-16">
+        <AmcPage areas={data.areas} settings={data.settings} navigate={navigate} />
       </div>
     );
   } else if (loc.pathname.startsWith('/service/')) {
@@ -116,7 +129,7 @@ export default function App() {
       <main className="flex-1">{view}</main>
       <Footer settings={data.settings} services={data.services} areas={data.areas} navigate={navigate} />
       <MobileStickyBar settings={data.settings} navigate={navigate} />
-      <FloatingActions settings={data.settings} />
+      <FloatingActions settings={data.settings} navigate={navigate} />
     </div>
   );
 }

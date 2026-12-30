@@ -1,16 +1,21 @@
 export async function getPublicBootstrap(env) {
   const db = env.DB;
-  const [settingsRes, servicesRes, areasRes, faqsRes, techRes] = await Promise.all([
+  const [settingsRes, categoriesRes, servicesRes, areasRes, faqsRes, techRes] = await Promise.all([
     db.prepare('SELECT key, value FROM site_settings').all(),
+    db.prepare('SELECT * FROM categories WHERE is_active = 1 ORDER BY sort_order ASC, id ASC').all(),
     db.prepare('SELECT * FROM services WHERE is_active = 1 ORDER BY featured DESC, sort_order ASC, id ASC').all(),
     db.prepare('SELECT * FROM areas WHERE is_active = 1 ORDER BY sort_order ASC, id ASC').all(),
     db.prepare('SELECT * FROM faqs WHERE is_active = 1 ORDER BY sort_order ASC, id ASC').all(),
-    db.prepare('SELECT id, name, specialty, phone, experience FROM technicians WHERE is_active = 1 ORDER BY sort_order ASC, id ASC').all()
+    db.prepare('SELECT id, name, specialty, category_slug, assigned_areas, availability_status, image_url, phone, experience FROM technicians WHERE is_active = 1 ORDER BY sort_order ASC, id ASC').all()
   ]);
 
   const settings = Object.fromEntries((settingsRes.results || []).map((r) => [r.key, r.value]));
+  const categories = categoriesRes.results || [];
+  const catMap = Object.fromEntries(categories.map((c) => [c.slug, c]));
+
   const services = (servicesRes.results || []).map((s) => ({
     ...s,
+    category_name: catMap[s.category_slug]?.name || 'General Maintenance',
     featured: Boolean(s.featured),
     included: safeParseJsonArray(s.included_json),
     faqs: safeParseJsonArray(s.faqs_json)
@@ -18,6 +23,7 @@ export async function getPublicBootstrap(env) {
 
   return {
     settings,
+    categories,
     services,
     areas: areasRes.results || [],
     faqs: faqsRes.results || [],

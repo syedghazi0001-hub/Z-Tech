@@ -20,6 +20,9 @@ export async function onRequestPut({ request, env }) {
 
   const name = sanitizeText(b?.name, 80);
   const page_title = sanitizeText(b?.page_title || `${name} in Dubai`, 120);
+  const category_slug = sanitizeText(b?.category_slug || 'cooling-mep', 60);
+  const image_url = sanitizeText(b?.image_url, 300);
+  const keywords = sanitizeText(b?.keywords, 400);
   const short_desc = sanitizeText(b?.short_desc, 260);
   const price_note = sanitizeText(b?.price_note, 100);
   const featured = b?.featured ? 1 : 0;
@@ -27,12 +30,12 @@ export async function onRequestPut({ request, env }) {
   const now = Math.floor(Date.now() / 1000);
 
   await env.DB
-    .prepare('UPDATE services SET name = ?, page_title = ?, short_desc = ?, price_note = ?, featured = ?, is_active = ?, updated_at = ? WHERE id = ?')
-    .bind(name, page_title, short_desc, price_note, featured, is_active, now, id)
+    .prepare('UPDATE services SET name = ?, page_title = ?, category_slug = ?, image_url = ?, keywords = ?, short_desc = ?, price_note = ?, featured = ?, is_active = ?, updated_at = ? WHERE id = ?')
+    .bind(name, page_title, category_slug, image_url, keywords, short_desc, price_note, featured, is_active, now, id)
     .run();
 
   await bumpDataVersion(env);
-  await writeAuditLog(env, auth.session.email, 'service_updated', `id:${id}`, name);
+  await writeAuditLog(env, auth.session.email, 'service_updated', `id:${id}`, `${name} [${category_slug}]`);
   return jsonResponse({ ok: true });
 }
 
@@ -45,6 +48,9 @@ export async function onRequestPost({ request, env }) {
   const name = sanitizeText(b?.name, 80);
   const slug = sanitizeText(b?.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), 60);
   const page_title = sanitizeText(b?.page_title || `${name} in Dubai`, 120);
+  const category_slug = sanitizeText(b?.category_slug || 'cooling-mep', 60);
+  const image_url = sanitizeText(b?.image_url, 300);
+  const keywords = sanitizeText(b?.keywords, 400);
   const short_desc = sanitizeText(b?.short_desc, 260);
   const price_note = sanitizeText(b?.price_note || 'Confirm with Hassan', 100);
   const icon = sanitizeText(b?.icon || 'wrench', 32);
@@ -53,12 +59,12 @@ export async function onRequestPost({ request, env }) {
 
   const now = Math.floor(Date.now() / 1000);
   await env.DB
-    .prepare('INSERT INTO services (slug, name, page_title, icon, short_desc, price_note, featured, sort_order, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 50, 1, ?)')
-    .bind(slug, name, page_title, icon, short_desc, price_note, featured, now)
+    .prepare('INSERT INTO services (slug, name, page_title, category_slug, icon, image_url, short_desc, keywords, price_note, featured, sort_order, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 50, 1, ?)')
+    .bind(slug, name, page_title, category_slug, icon, image_url, short_desc, keywords, price_note, featured, now)
     .run();
 
   await bumpDataVersion(env);
-  await writeAuditLog(env, auth.session.email, 'service_created', slug, name);
+  await writeAuditLog(env, auth.session.email, 'service_created', slug, `${name} [${category_slug}]`);
   return jsonResponse({ ok: true }, 201);
 }
 

@@ -10,6 +10,7 @@ import { bumpDataVersion, writeAuditLog } from './dbEngine.js';
 import { buildBookingWhatsAppMessage, buildWhatsAppUrl } from './whatsappEngine.js';
 
 export const ALLOWED_STATUSES = ['new', 'confirmed', 'assigned', 'completed', 'cancelled'];
+const ALLOWED_TYPES = ['service', 'site_visit', 'amc'];
 
 export async function createPublicBooking(env, request, body) {
   const spam = checkSpamShield(body);
@@ -23,27 +24,36 @@ export async function createPublicBooking(env, request, body) {
     return { status: 400, data: { error: spam.reason } };
   }
 
+  const booking_type = ALLOWED_TYPES.includes(body?.booking_type) ? body.booking_type : 'service';
+  const category_slug = sanitizeText(body?.category_slug, 60);
   const name = sanitizeText(body?.name, 80);
   const phone = normalizePhone(body?.phone);
-  const service = sanitizeText(body?.service, 80);
+  const alt_phone = body?.alt_phone ? (normalizePhone(body.alt_phone) || sanitizeText(body.alt_phone, 24)) : '';
+  const service = sanitizeText(body?.service, 80) || (booking_type === 'amc' ? 'Annual Maintenance Contract' : booking_type === 'site_visit' ? 'Free Site Visit' : '');
   const area = sanitizeText(body?.area, 80);
+  const location_lat = sanitizeText(body?.location_lat, 24);
+  const location_lng = sanitizeText(body?.location_lng, 24);
+  const rawLocUrl = sanitizeText(body?.location_url, 260);
+  const location_url = /^https?:\/\//i.test(rawLocUrl)
+    ? rawLocUrl
+    : (location_lat && location_lng ? `https://maps.google.com/?q=${location_lat},${location_lng}` : '');
   const preferred_date = sanitizeText(body?.date || body?.preferred_date, 12);
   const issue = sanitizeText(body?.issue, 600);
   const idempotency_key = sanitizeText(body?.idempotency_key, 80) || crypto.randomUUID();
 
   if (name.length < 2) return { status: 400, data: { error: 'Please enter your full name.' } };
-  if (!phone) return { status: 400, data: { error: 'Please enter a valid phone / WhatsApp number.' } };
-  if (service.length < 2) return { status: 400, data: { error: 'Please select a service.' } };
+  if (!phone) return { status: 400, data: { error: 'Please enter a valid primary phone / WhatsApp number.' } };
+  if (service.length < 2) return { status: 400, data: { error: 'Please select a service or booking type.' } };
   if (area.length < 2) return { status: 400, data: { error: 'Please select your Dubai area.' } };
   if (!isValidCalendarDate(preferred_date)) return { status: 400, data: { error: 'Please choose a valid date.' } };
   if (isPastDate(preferred_date)) return { status: 400, data: { error: 'Preferred date cannot be in the past.' } };
-  if (issue.length < 5) return { status: 400, data: { error: 'Please describe the issue (at least 5 characters).' } };
+  if (issue.length < 5) return { status: 400, data: { error: 'Please describe the issue or property details (at least 5 characters).' } };
 
   const db = env.DB;
   const now = Math.floor(Date.now() / 1000);
 
   const replay = await db
-    .prepare('SELECT ref_code, name, phone, service, area, preferred_date, issue, status FROM bookings WHERE idempotency_key = ?')
+    .prepare('SELECT ref_code, booking_type, category_slug, name, phone, alt_phone, service, area, location_url, preferred_date, issue, status FROM bookings WHERE idempotency_key = ?')
     .bind(idempotency_key)
     .first();
 
@@ -82,14 +92,14 @@ export async function createPublicBooking(env, request, body) {
   const ref_code = `${todayPrefix}-${seq}-${Math.floor(10 + Math.random() * 89)}`;
 
   await db
-    .prepare('INSERT INTO bookings (ref_code, idempotency_key, fingerprint, name, phone, service, area, preferred_date, issue, status, ip_address, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, \'new\', ?, ?, ?)')
-    .bind(ref_code, idempotency_key, fingerprint, name, phone, service, area, preferred_date, issue, getClientIp(request), now, now)
+    .prepare('INSERT INTO bookings (ref_code, idempotency_key, fingerprint, booking_type, category_slug, name, phone, alt_phone, service, area, location_url, location_lat, location_lng, preferred_date, issue, status, ip_address, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'new\', ?, ?, ?)')
+    .bind(ref_code, idempotency_key, fingerprint, booking_type, category_slug, name, phone, alt_phone, service, area, location_url, location_lat, location_lng, preferred_date, issue, getClientIp(request), now, now)
     .run();
 
   await bumpDataVersion(env);
-  await writeAuditLog(env, 'public', 'booking_created', ref_code, `${service} in ${area}`);
+  await writeAuditLog(env, 'public', 'booking_created', ref_code, `${booking_type}: ${service} in ${area}`);
 
-  const booking = { ref_code, name, phone, service, area, preferred_date, issue, status: 'new' };
+  const booking = { ref_code, booking_type, category_slug, name, phone, alt_phone, service, area, location_url, preferred_date, issue, status: 'new' };
   const waMsg = buildBookingWhatsAppMessage(settings.company_name || 'ZH Technical Expert', booking);
 
   return {

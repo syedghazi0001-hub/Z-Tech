@@ -4,15 +4,30 @@ CREATE TABLE IF NOT EXISTS site_settings (
   updated_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS categories (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  icon TEXT NOT NULL DEFAULT 'layers',
+  image_url TEXT NOT NULL DEFAULT '',
+  short_desc TEXT NOT NULL DEFAULT '',
+  keywords TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 100,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS services (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   slug TEXT UNIQUE NOT NULL,
   name TEXT NOT NULL,
   page_title TEXT NOT NULL,
+  category_slug TEXT NOT NULL DEFAULT 'cooling-mep',
   icon TEXT NOT NULL DEFAULT 'wrench',
   image_url TEXT NOT NULL DEFAULT '',
   short_desc TEXT NOT NULL,
   problem_desc TEXT NOT NULL DEFAULT '',
+  keywords TEXT NOT NULL DEFAULT '',
   included_json TEXT NOT NULL DEFAULT '[]',
   faqs_json TEXT NOT NULL DEFAULT '[]',
   price_note TEXT NOT NULL DEFAULT 'Confirm with Hassan',
@@ -38,6 +53,10 @@ CREATE TABLE IF NOT EXISTS technicians (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
   specialty TEXT NOT NULL,
+  category_slug TEXT NOT NULL DEFAULT 'all',
+  assigned_areas TEXT NOT NULL DEFAULT 'All Dubai',
+  availability_status TEXT NOT NULL DEFAULT 'available',
+  image_url TEXT NOT NULL DEFAULT '',
   phone TEXT NOT NULL DEFAULT '',
   experience TEXT NOT NULL DEFAULT '',
   is_active INTEGER NOT NULL DEFAULT 1,
@@ -59,10 +78,16 @@ CREATE TABLE IF NOT EXISTS bookings (
   ref_code TEXT UNIQUE NOT NULL,
   idempotency_key TEXT UNIQUE NOT NULL,
   fingerprint TEXT NOT NULL,
+  booking_type TEXT NOT NULL DEFAULT 'service',
+  category_slug TEXT NOT NULL DEFAULT '',
   name TEXT NOT NULL,
   phone TEXT NOT NULL,
+  alt_phone TEXT NOT NULL DEFAULT '',
   service TEXT NOT NULL,
   area TEXT NOT NULL,
+  location_url TEXT NOT NULL DEFAULT '',
+  location_lat TEXT NOT NULL DEFAULT '',
+  location_lng TEXT NOT NULL DEFAULT '',
   preferred_date TEXT NOT NULL,
   issue TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'new',
@@ -98,12 +123,14 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   created_at INTEGER NOT NULL
 );
 
+CREATE INDEX IF NOT EXISTS idx_categories_sort ON categories (sort_order ASC);
 CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings (status);
 CREATE INDEX IF NOT EXISTS idx_bookings_date ON bookings (preferred_date);
 CREATE INDEX IF NOT EXISTS idx_bookings_created ON bookings (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_bookings_phone ON bookings (phone);
 CREATE INDEX IF NOT EXISTS idx_bookings_fp ON bookings (fingerprint, created_at);
 CREATE INDEX IF NOT EXISTS idx_services_sort ON services (featured DESC, sort_order ASC);
+CREATE INDEX IF NOT EXISTS idx_services_cat ON services (category_slug);
 CREATE INDEX IF NOT EXISTS idx_areas_sort ON areas (sort_order ASC);
 CREATE INDEX IF NOT EXISTS idx_tech_sort ON technicians (sort_order ASC);
 CREATE INDEX IF NOT EXISTS idx_faqs_sort ON faqs (sort_order ASC);

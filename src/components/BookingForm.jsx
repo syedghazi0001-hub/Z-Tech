@@ -70,7 +70,7 @@ export default function BookingForm({ services, areas, prefillService = '', pref
           <div className="lg:col-span-5">
             <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[#0C1B33]">Book a Free Site Visit</h2>
             <p className="mt-3 text-slate-600 text-sm sm:text-base leading-relaxed">
-              Your booking is saved directly in the secure Cloudflare D1 Admin Panel and prepares an instant WhatsApp message with your reference code.
+              Your booking is saved securely in our system and prepares an instant WhatsApp message with your reference code.
             </p>
             <div className="mt-8 space-y-5">
               <div className="flex items-start gap-3.5">
@@ -166,7 +166,7 @@ export default function BookingForm({ services, areas, prefillService = '', pref
                 </a>
               )}
               <div className="grid grid-cols-2 gap-2.5">
-                <button type="button" onClick={() => { setDone(null); navigate('/admin'); }} className="h-11 rounded-xl border border-slate-300 text-[#0C1B33] font-semibold text-sm">Admin Panel</button>
+                <button type="button" onClick={() => { setDone(null); navigate('/'); }} className="h-11 rounded-xl border border-slate-300 text-[#0C1B33] font-semibold text-sm">Back to Home</button>
                 <button type="button" onClick={() => setDone(null)} className="h-11 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm">Close</button>
               </div>
             </div>

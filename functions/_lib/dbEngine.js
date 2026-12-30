@@ -6,34 +6,48 @@ const DEFAULT_SETTINGS = {
   company_name: 'ZH Technical Expert',
   tagline: 'Dubai Property & Technical Maintenance',
   hero_headline: 'One Call, We Do It All',
-  hero_subtext: 'Licensed 24/7 AC repair, plumbing, electrical, carpentry, deep cleaning, and painting across Dubai communities.',
+  hero_subtext: 'Licensed 24/7 AC, plumbing & electrical services across Dubai',
+  services_heading: 'Complete Technical Services',
   topbar_text: '24/7 Service in Dubai',
   phone_display: '+971 50 000 0000',
   phone_raw: '971500000000',
   whatsapp_raw: '971500000000',
   instagram_url: 'https://www.instagram.com/zhexperts',
+  facebook_url: '',
+  tiktok_url: '',
+  youtube_url: '',
+  linkedin_url: '',
+  twitter_url: '',
+  snapchat_url: '',
   accent_color: '#0EA5E9',
   footer_credit: 'Demo preview by Syed Ghazi',
   data_version: '1'
 };
 
+const DEFAULT_CATEGORIES = [
+  ['cooling-mep', 'Cooling & MEP', 'wind', '/images/service-ac.jpg', 'AC cooling, electrical fault finding, plumbing & water heaters.', 'ac, air conditioner, cooling, hvac, split ac, duct, chiller, thermostat, gas, plumbing, plumber, leak, pipe, drain, water heater, electrical, electrician, db board, power trip, wiring, socket, breaker', 1],
+  ['interiors-finishing', 'Interiors & Finishing', 'paint-roller', '/images/service-painting.jpg', 'Painting, carpentry, gypsum, tiling, marble & villa renovations.', 'paint, painting, villa painting, wall, gypsum, false ceiling, carpentry, carpenter, door, cabinet, hinge, lock, tile, tiling, grout, waterproof, marble, polishing, renovation, remodeling', 2],
+  ['cleaning-hygiene', 'Cleaning & Hygiene', 'sparkles', '/images/hero-technician.jpg', 'Deep cleaning, water tank sanitization & pest control.', 'deep clean, cleaning, move in, move out, sofa, carpet, kitchen, grease, bathroom, water tank, tank cleaning, pest control, cockroach, ants, sanitization', 3],
+  ['handyman-smart', 'Handyman & Smart Fixes', 'wrench', '/images/service-electrical.jpg', 'TV mounting, glass & aluminum, appliances & smart home setup.', 'handyman, drill, mount, tv, curtain, mirror, shelf, glass, aluminum, sliding door, appliance, washer, dryer, fridge, smart home, smart lock, cctv, camera, doorbell', 4]
+];
+
 const DEFAULT_SERVICES = [
-  ['ac-repair', 'AC Repair & Maintenance', 'AC Repair in Dubai', 'wind', '/images/service-ac.jpg', 'Split, ducted, and central cooling diagnostics, coil cleaning, gas top-up, and 24/7 emergency repair.', 'In Dubai heat, weak airflow, warm vents, water dripping, or sudden thermostat faults need fast diagnosis to protect compressors and control energy bills.', JSON.stringify(['Thermostat, capacitor, and compressor diagnostics', 'Filter and coil deep cleaning with drain line flush', 'Refrigerant leak check and gas pressure refill', '24/7 emergency breakdown callout across Dubai']), JSON.stringify([['How often should AC be serviced in Dubai?', 'Every 4 to 6 months keeps cooling efficient during peak summer.'], ['Do you handle ducted villa AC?', 'Yes, we service split, ducted, chiller, and VRF units.'], ['Is inspection free?', 'Yes, site inspection and written quote are free across standard Dubai areas.']]), 'Confirm with Hassan', 1, 1],
-  ['plumbing', 'Plumbing Services', 'Plumbing Services in Dubai', 'droplets', '/images/service-plumbing.jpg', 'Leak detection, burst pipe fixes, drain unblocking, water heater repair, and sanitary fitting.', 'Hidden wall leaks, blocked kitchen drains, low water pressure, or failing heaters can damage flooring quickly if ignored.', JSON.stringify(['Pipe leak detection, repair, and pressure testing', 'High-pressure drain and sink unblocking', 'Water heater thermostat repair and replacement', 'Mixer tap, shower, toilet, and concealed flush tank fitting']), JSON.stringify([['Do you handle emergency burst pipes?', 'Yes, emergency plumbing dispatch runs 24/7 across Dubai.'], ['Can you fix concealed flush tanks?', 'Yes, we service standard European and local brands.'], ['Do vans carry spare fittings?', 'Yes, common valves, traps, and seals are stocked on board.']]), 'Confirm with Hassan', 1, 2],
-  ['electrical', 'Electrical Services', 'Electrical Services in Dubai', 'zap', '/images/service-electrical.jpg', 'Power trip fault finding, DB board upgrades, lighting, chandeliers, sockets, and wiring.', 'Frequent breaker trips, flickering lights, warm wall sockets, or partial power loss are safety hazards requiring proper insulated testing.', JSON.stringify(['DB panel inspection, breaker replacement, and load balancing', 'Short circuit and earth leakage fault finding', 'LED spotlight, chandelier, and outdoor lighting setup', 'Socket, dimmer switch, and isolator installation']), JSON.stringify([['How fast do you respond to power trips?', 'Priority 24/7 dispatch aims for 45 to 90 minutes depending on area.'], ['Can you install smart switches?', 'Yes, we wire and test both neutral and non-neutral smart switches.'], ['Are safety checks included?', 'Yes, every repair is tested with insulated digital multimeters.']]), 'Confirm with Hassan', 1, 3],
-  ['carpentry', 'Carpentry Services', 'Carpentry Services in Dubai', 'hammer', '/images/renovation-after.jpg', 'Door alignment, cabinet hinges, wardrobe repairs, custom shelving, locks, and wood flooring.', 'Swollen wooden doors, sagging cabinets, loose hinges, or jammed locks affect daily comfort and home security.', JSON.stringify(['Door planing, hinge replacement, and lock fitting', 'Kitchen cabinet alignment and soft-close upgrades', 'Wardrobe sliding track repair and shelving', 'Skirting, wooden flooring fixes, and furniture assembly']), JSON.stringify([['Can you repair jammed main doors?', 'Yes, we realign frames and fit mortise or smart locks cleanly.'], ['Do you build custom TV walls?', 'Yes, including fluted wood panels and hidden cable cabinets.'], ['Do you bring standard hardware?', 'Yes, hinges and screws are carried; specialty finishes are sourced after approval.']]), 'Confirm with Hassan', 1, 4],
-  ['deep-cleaning', 'Deep Cleaning', 'Deep Cleaning in Dubai', 'sparkles', '/images/hero-technician.jpg', 'Move-in/move-out cleaning, kitchen degreasing, bathroom sanitizing, sofa and villa deep clean.', 'Post-renovation dust, kitchen grease, limescale buildup, and sand inside tracks need commercial steam and safe detailing.', JSON.stringify(['Full floor scrubbing, grout brightening, and skirting detailing', 'Kitchen cabinets, hood degreasing, and appliance exteriors', 'Bathroom descaling, glass polish, and steam sanitization', 'Window tracks, balcony wash, and AC grille dusting']), JSON.stringify([['Good for move-in handovers?', 'Yes, prepares empty apartments and villas for immediate furnishing.'], ['Do you bring equipment?', 'Yes, vacuums, steamers, and surface-safe cleaners are included.'], ['How long for a 2BR apartment?', 'Typically 4 to 6 hours depending on condition.']]), 'Confirm with Hassan', 1, 5],
-  ['painting', 'Painting Services', 'Painting Services in Dubai', 'paint-roller', '/images/service-painting.jpg', 'Villa and apartment interior/exterior painting, move-out touch-ups, crack filling, and feature walls.', 'Scuffed walls, nail holes, yellowing ceilings, or peeling balcony paint look tired — proper sanding and masking restore a crisp finish.', JSON.stringify(['Floor, furniture, and switch plate masking protection', 'Wall crack filling, putty leveling, and smooth sanding', 'Two-coat matte, silk, or washable emulsion finish', 'Sharp cut-lines, touch-ups, and clean handover inspection']), JSON.stringify([['Can you paint occupied homes?', 'Yes, all furniture and marble floors are protected with drop sheets.'], ['Do you handle move-out repainting?', 'Yes, fast turnaround white repainting for landlord handover.'], ['Custom paint colors?', 'Yes, we match Jotun and major UAE shade cards.']]), 'Confirm with Hassan', 1, 6],
-  ['handyman', 'Handyman Services', 'Handyman Services in Dubai', 'wrench', '', 'TV mounting, curtains, mirrors, shelves, picture hanging, and quick everyday fixes.', '', '[]', '[]', 'Confirm with Hassan', 0, 7],
-  ['water-tank', 'Water Tank Cleaning', 'Water Tank Cleaning in Dubai', 'waves', '', 'Villa overhead and underground tank draining, scrubbing, and sanitization.', '', '[]', '[]', 'Confirm with Hassan', 0, 8],
-  ['villa-renovation', 'Villa Renovation', 'Villa Renovation in Dubai', 'home', '', 'Complete bathroom, kitchen, and interior remodeling managed end-to-end.', '', '[]', '[]', 'Confirm with Hassan', 0, 9],
-  ['gypsum', 'Gypsum & False Ceiling', 'Gypsum & False Ceiling in Dubai', 'layout-grid', '', 'Drywall partitions, LED cove ceilings, repairs, and sleek access panels.', '', '[]', '[]', 'Confirm with Hassan', 0, 10],
-  ['tiling', 'Tiling & Masonry', 'Tiling & Masonry in Dubai', 'grid-3x3', '', 'Broken tile replacement, grouting, silicone sealing, and waterproofing.', '', '[]', '[]', 'Confirm with Hassan', 0, 11],
-  ['glass-aluminum', 'Glass & Aluminum', 'Glass & Aluminum in Dubai', 'maximize-2', '', 'Sliding door rollers, window gaskets, shower glass, and handle fixes.', '', '[]', '[]', 'Confirm with Hassan', 0, 12],
-  ['marble-polishing', 'Marble Polishing', 'Marble Polishing in Dubai', 'gem', '', 'Scratch removal, crystallization, and mirror-shine floor restoration.', '', '[]', '[]', 'Confirm with Hassan', 0, 13],
-  ['appliance-repair', 'Appliance Repair', 'Appliance Repair in Dubai', 'washing-machine', '', 'Washer, dryer, dishwasher, cooker, and refrigerator troubleshooting.', '', '[]', '[]', 'Confirm with Hassan', 0, 14],
-  ['pest-control', 'Pest Control', 'Pest Control in Dubai', 'bug', '', 'Targeted safe treatments for ants, cockroaches, and villa protection.', '', '[]', '[]', 'Confirm with Hassan', 0, 15],
-  ['smart-home', 'Smart Home Setup', 'Smart Home Setup in Dubai', 'cpu', '', 'Smart thermostats, Wi-Fi door locks, video doorbells, and lighting scenes.', '', '[]', '[]', 'Confirm with Hassan', 0, 16]
+  ['ac-repair', 'AC Repair & Maintenance', 'AC Repair in Dubai', 'cooling-mep', 'wind', '/images/service-ac.jpg', 'Split, ducted, and central cooling diagnostics, coil cleaning, gas top-up, and 24/7 emergency repair.', 'In Dubai heat, weak airflow, warm vents, water dripping, or sudden thermostat faults need fast diagnosis to protect compressors and control energy bills.', 'ac, air conditioner, cooling, hvac, split, ducted, chiller, vrf, thermostat, gas refill, coil clean, compressor, dripping, not cooling, warm air', JSON.stringify(['Thermostat, capacitor, and compressor diagnostics', 'Filter and coil deep cleaning with drain line flush', 'Refrigerant leak check and gas pressure refill', '24/7 emergency breakdown callout across Dubai']), JSON.stringify([['How often should AC be serviced in Dubai?', 'Every 4 to 6 months keeps cooling efficient during peak summer.'], ['Do you handle ducted villa AC?', 'Yes, we service split, ducted, chiller, and VRF units.'], ['Is inspection free?', 'Yes, site inspection and written quote are free across standard Dubai areas.']]), 'Confirm with Hassan', 1, 1],
+  ['plumbing', 'Plumbing Services', 'Plumbing Services in Dubai', 'cooling-mep', 'droplets', '/images/service-plumbing.jpg', 'Leak detection, burst pipe fixes, drain unblocking, water heater repair, and sanitary fitting.', 'Hidden wall leaks, blocked kitchen drains, low water pressure, or failing heaters can damage flooring quickly if ignored.', 'plumbing, plumber, pipe, leak, leakage, burst pipe, drain, blockage, sink, toilet, flush, shower, mixer, tap, water heater, geyser, pressure pump', JSON.stringify(['Pipe leak detection, repair, and pressure testing', 'High-pressure drain and sink unblocking', 'Water heater thermostat repair and replacement', 'Mixer tap, shower, toilet, and concealed flush tank fitting']), JSON.stringify([['Do you handle emergency burst pipes?', 'Yes, emergency plumbing dispatch runs 24/7 across Dubai.'], ['Can you fix concealed flush tanks?', 'Yes, we service standard European and local brands.'], ['Do vans carry spare fittings?', 'Yes, common valves, traps, and seals are stocked on board.']]), 'Confirm with Hassan', 1, 2],
+  ['electrical', 'Electrical Services', 'Electrical Services in Dubai', 'cooling-mep', 'zap', '/images/service-electrical.jpg', 'Power trip fault finding, DB board upgrades, lighting, chandeliers, sockets, and wiring.', 'Frequent breaker trips, flickering lights, warm wall sockets, or partial power loss are safety hazards requiring proper insulated testing.', 'electrical, electrician, power trip, short circuit, db board, breaker, wiring, socket, switch, dimmer, spotlight, led, chandelier, lighting, isolator', JSON.stringify(['DB panel inspection, breaker replacement, and load balancing', 'Short circuit and earth leakage fault finding', 'LED spotlight, chandelier, and outdoor lighting setup', 'Socket, dimmer switch, and isolator installation']), JSON.stringify([['How fast do you respond to power trips?', 'Priority 24/7 dispatch aims for 45 to 90 minutes depending on area.'], ['Can you install smart switches?', 'Yes, we wire and test both neutral and non-neutral smart switches.'], ['Are safety checks included?', 'Yes, every repair is tested with insulated digital multimeters.']]), 'Confirm with Hassan', 1, 3],
+  ['carpentry', 'Carpentry Services', 'Carpentry Services in Dubai', 'interiors-finishing', 'hammer', '/images/renovation-after.jpg', 'Door alignment, cabinet hinges, wardrobe repairs, custom shelving, locks, and wood flooring.', 'Swollen wooden doors, sagging cabinets, loose hinges, or jammed locks affect daily comfort and home security.', 'carpentry, carpenter, wood, door, wardrobe, cabinet, hinge, sliding track, shelf, lock, skirting, parquet, furniture assembly', JSON.stringify(['Door planing, hinge replacement, and lock fitting', 'Kitchen cabinet alignment and soft-close upgrades', 'Wardrobe sliding track repair and shelving', 'Skirting, wooden flooring fixes, and furniture assembly']), JSON.stringify([['Can you repair jammed main doors?', 'Yes, we realign frames and fit mortise or smart locks cleanly.'], ['Do you build custom TV walls?', 'Yes, including fluted wood panels and hidden cable cabinets.'], ['Do you bring standard hardware?', 'Yes, hinges and screws are carried; specialty finishes are sourced after approval.']]), 'Confirm with Hassan', 1, 4],
+  ['deep-cleaning', 'Deep Cleaning', 'Deep Cleaning in Dubai', 'cleaning-hygiene', 'sparkles', '/images/hero-technician.jpg', 'Move-in/move-out cleaning, kitchen degreasing, bathroom sanitizing, sofa and villa deep clean.', 'Post-renovation dust, kitchen grease, limescale buildup, and sand inside tracks need commercial steam and safe detailing.', 'deep cleaning, clean, move in, move out, handover, kitchen degreasing, steam, sofa, mattress, carpet, villa cleaning, bathroom', JSON.stringify(['Full floor scrubbing, grout brightening, and skirting detailing', 'Kitchen cabinets, hood degreasing, and appliance exteriors', 'Bathroom descaling, glass polish, and steam sanitization', 'Window tracks, balcony wash, and AC grille dusting']), JSON.stringify([['Good for move-in handovers?', 'Yes, prepares empty apartments and villas for immediate furnishing.'], ['Do you bring equipment?', 'Yes, vacuums, steamers, and surface-safe cleaners are included.'], ['How long for a 2BR apartment?', 'Typically 4 to 6 hours depending on condition.']]), 'Confirm with Hassan', 1, 5],
+  ['painting', 'Painting Services', 'Painting Services in Dubai', 'interiors-finishing', 'paint-roller', '/images/service-painting.jpg', 'Villa and apartment interior/exterior painting, move-out touch-ups, crack filling, and feature walls.', 'Scuffed walls, nail holes, yellowing ceilings, or peeling balcony paint look tired — proper sanding and masking restore a crisp finish.', 'painting, painter, paint, jotun, emulsion, wall, ceiling, crack filling, putty, move out paint, exterior, villa repaint', JSON.stringify(['Floor, furniture, and switch plate masking protection', 'Wall crack filling, putty leveling, and smooth sanding', 'Two-coat matte, silk, or washable emulsion finish', 'Sharp cut-lines, touch-ups, and clean handover inspection']), JSON.stringify([['Can you paint occupied homes?', 'Yes, all furniture and marble floors are protected with drop sheets.'], ['Do you handle move-out repainting?', 'Yes, fast turnaround white repainting for landlord handover.'], ['Custom paint colors?', 'Yes, we match Jotun and major UAE shade cards.']]), 'Confirm with Hassan', 1, 6],
+  ['handyman', 'Handyman Services', 'Handyman Services in Dubai', 'handyman-smart', 'wrench', '', 'TV mounting, curtains, mirrors, shelves, picture hanging, and quick everyday fixes.', '', 'handyman, tv mount, drill, curtain, blind, mirror, shelf, frame, hanging, repair, fix', '[]', '[]', 'Confirm with Hassan', 0, 7],
+  ['water-tank', 'Water Tank Cleaning', 'Water Tank Cleaning in Dubai', 'cleaning-hygiene', 'waves', '', 'Villa overhead and underground tank draining, scrubbing, and sanitization.', '', 'water tank, tank cleaning, underground tank, overhead tank, chlorination, sanitize, villa water', '[]', '[]', 'Confirm with Hassan', 0, 8],
+  ['villa-renovation', 'Villa Renovation', 'Villa Renovation in Dubai', 'interiors-finishing', 'home', '', 'Complete bathroom, kitchen, and interior remodeling managed end-to-end.', '', 'villa renovation, remodeling, kitchen renovation, bathroom renovation, fit out, turnkey', '[]', '[]', 'Confirm with Hassan', 0, 9],
+  ['gypsum', 'Gypsum & False Ceiling', 'Gypsum & False Ceiling in Dubai', 'interiors-finishing', 'layout-grid', '', 'Drywall partitions, LED cove ceilings, repairs, and sleek access panels.', '', 'gypsum, false ceiling, partition, drywall, cove lighting, ceiling repair, access panel', '[]', '[]', 'Confirm with Hassan', 0, 10],
+  ['tiling', 'Tiling & Masonry', 'Tiling & Masonry in Dubai', 'interiors-finishing', 'grid-3x3', '', 'Broken tile replacement, grouting, silicone sealing, and waterproofing.', '', 'tiling, tile, masonry, grout, regrouting, silicone, waterproof, ceramic, porcelain', '[]', '[]', 'Confirm with Hassan', 0, 11],
+  ['glass-aluminum', 'Glass & Aluminum', 'Glass & Aluminum in Dubai', 'handyman-smart', 'maximize-2', '', 'Sliding door rollers, window gaskets, shower glass, and handle fixes.', '', 'glass, aluminum, sliding door, window, roller, gasket, shower glass, balcony door', '[]', '[]', 'Confirm with Hassan', 0, 12],
+  ['marble-polishing', 'Marble Polishing', 'Marble Polishing in Dubai', 'interiors-finishing', 'gem', '', 'Scratch removal, crystallization, and mirror-shine floor restoration.', '', 'marble, polishing, grinding, crystallization, floor shine, scratch removal, granite', '[]', '[]', 'Confirm with Hassan', 0, 13],
+  ['appliance-repair', 'Appliance Repair', 'Appliance Repair in Dubai', 'handyman-smart', 'washing-machine', '', 'Washer, dryer, dishwasher, cooker, and refrigerator troubleshooting.', '', 'appliance, washing machine, dryer, dishwasher, oven, cooker, fridge, refrigerator', '[]', '[]', 'Confirm with Hassan', 0, 14],
+  ['pest-control', 'Pest Control', 'Pest Control in Dubai', 'cleaning-hygiene', 'bug', '', 'Targeted safe treatments for ants, cockroaches, and villa protection.', '', 'pest control, cockroach, ants, bed bugs, spray, gel, termite, fumigation', '[]', '[]', 'Confirm with Hassan', 0, 15],
+  ['smart-home', 'Smart Home Setup', 'Smart Home Setup in Dubai', 'handyman-smart', 'cpu', '', 'Smart thermostats, Wi-Fi door locks, video doorbells, and lighting scenes.', '', 'smart home, smart lock, nest, thermostat, cctv, camera, doorbell, wifi switch, automation', '[]', '[]', 'Confirm with Hassan', 0, 16]
 ];
 
 const DEFAULT_AREAS = [
@@ -60,6 +74,14 @@ const DEFAULT_FAQS = [
   ['Kin ilaaqon mein service milti hai? (Which areas do you cover?)', 'We cover Dubai Marina, Downtown Dubai, Business Bay, JVC, JLT, JBR, Palm Jumeirah, Arabian Ranches, Dubai Hills Estate, Al Barsha, Mirdif, and Deira.', 6]
 ];
 
+const SERVICE_BACKFILL_META = Object.fromEntries(
+  DEFAULT_SERVICES.map((s) => [s[0], { category_slug: s[3], keywords: s[8] }])
+);
+
+async function safeAlter(db, sql) {
+  try { await db.prepare(sql).run(); } catch {}
+}
+
 export async function ensureDatabase(env) {
   if (_tablesReady) return;
   const db = env.DB;
@@ -67,23 +89,39 @@ export async function ensureDatabase(env) {
 
   await db.batch([
     db.prepare('CREATE TABLE IF NOT EXISTS site_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)'),
-    db.prepare('CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, page_title TEXT NOT NULL, icon TEXT NOT NULL DEFAULT \'wrench\', image_url TEXT NOT NULL DEFAULT \'\', short_desc TEXT NOT NULL, problem_desc TEXT NOT NULL DEFAULT \'\', included_json TEXT NOT NULL DEFAULT \'[]\', faqs_json TEXT NOT NULL DEFAULT \'[]\', price_note TEXT NOT NULL DEFAULT \'Confirm with Hassan\', featured INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 100, is_active INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, icon TEXT NOT NULL DEFAULT \'layers\', image_url TEXT NOT NULL DEFAULT \'\', short_desc TEXT NOT NULL DEFAULT \'\', keywords TEXT NOT NULL DEFAULT \'\', sort_order INTEGER NOT NULL DEFAULT 100, is_active INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, page_title TEXT NOT NULL, category_slug TEXT NOT NULL DEFAULT \'cooling-mep\', icon TEXT NOT NULL DEFAULT \'wrench\', image_url TEXT NOT NULL DEFAULT \'\', short_desc TEXT NOT NULL, problem_desc TEXT NOT NULL DEFAULT \'\', keywords TEXT NOT NULL DEFAULT \'\', included_json TEXT NOT NULL DEFAULT \'[]\', faqs_json TEXT NOT NULL DEFAULT \'[]\', price_note TEXT NOT NULL DEFAULT \'Confirm with Hassan\', featured INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 100, is_active INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS areas (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, showcase_service TEXT NOT NULL DEFAULT \'ac-repair\', showcase_title TEXT NOT NULL, note TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 100, is_active INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS technicians (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, specialty TEXT NOT NULL, category_slug TEXT NOT NULL DEFAULT \'all\', assigned_areas TEXT NOT NULL DEFAULT \'All Dubai\', availability_status TEXT NOT NULL DEFAULT \'available\', image_url TEXT NOT NULL DEFAULT \'\', phone TEXT NOT NULL DEFAULT \'\', experience TEXT NOT NULL DEFAULT \'\', is_active INTEGER NOT NULL DEFAULT 1, sort_order INTEGER NOT NULL DEFAULT 100, updated_at INTEGER NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS faqs (id INTEGER PRIMARY KEY AUTOINCREMENT, question TEXT NOT NULL, answer TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 100, is_active INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)'),
-    db.prepare('CREATE TABLE IF NOT EXISTS bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, ref_code TEXT UNIQUE NOT NULL, idempotency_key TEXT UNIQUE NOT NULL, fingerprint TEXT NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL, service TEXT NOT NULL, area TEXT NOT NULL, preferred_date TEXT NOT NULL, issue TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'new\', admin_notes TEXT NOT NULL DEFAULT \'\', ip_address TEXT NOT NULL DEFAULT \'\', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, ref_code TEXT UNIQUE NOT NULL, idempotency_key TEXT UNIQUE NOT NULL, fingerprint TEXT NOT NULL, booking_type TEXT NOT NULL DEFAULT \'service\', category_slug TEXT NOT NULL DEFAULT \'\', name TEXT NOT NULL, phone TEXT NOT NULL, alt_phone TEXT NOT NULL DEFAULT \'\', service TEXT NOT NULL, area TEXT NOT NULL, location_url TEXT NOT NULL DEFAULT \'\', location_lat TEXT NOT NULL DEFAULT \'\', location_lng TEXT NOT NULL DEFAULT \'\', preferred_date TEXT NOT NULL, issue TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'new\', admin_notes TEXT NOT NULL DEFAULT \'\', ip_address TEXT NOT NULL DEFAULT \'\', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS admin_users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT \'admin\', created_at INTEGER NOT NULL, last_login_at INTEGER NOT NULL DEFAULT 0)'),
     db.prepare('CREATE TABLE IF NOT EXISTS rate_limits (k TEXT PRIMARY KEY, cnt INTEGER NOT NULL, win_start INTEGER NOT NULL, meta TEXT NOT NULL DEFAULT \'\')'),
     db.prepare('CREATE TABLE IF NOT EXISTS audit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, detail TEXT NOT NULL DEFAULT \'\', created_at INTEGER NOT NULL)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_categories_sort ON categories (sort_order ASC)'),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings (status)'),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_bookings_date ON bookings (preferred_date)'),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_bookings_created ON bookings (created_at DESC)'),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_bookings_fp ON bookings (fingerprint, created_at)'),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_services_sort ON services (featured DESC, sort_order ASC)'),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_areas_sort ON areas (sort_order ASC)'),
-    db.prepare('CREATE TABLE IF NOT EXISTS technicians (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, specialty TEXT NOT NULL, phone TEXT NOT NULL DEFAULT \'\', experience TEXT NOT NULL DEFAULT \'\', is_active INTEGER NOT NULL DEFAULT 1, sort_order INTEGER NOT NULL DEFAULT 100, updated_at INTEGER NOT NULL)'),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_tech_sort ON technicians (sort_order ASC)'),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_faqs_sort ON faqs (sort_order ASC)')
   ]);
+
+  await safeAlter(db, "ALTER TABLE services ADD COLUMN category_slug TEXT NOT NULL DEFAULT 'cooling-mep'");
+  await safeAlter(db, "ALTER TABLE services ADD COLUMN keywords TEXT NOT NULL DEFAULT ''");
+  await safeAlter(db, "ALTER TABLE technicians ADD COLUMN category_slug TEXT NOT NULL DEFAULT 'all'");
+  await safeAlter(db, "ALTER TABLE technicians ADD COLUMN assigned_areas TEXT NOT NULL DEFAULT 'All Dubai'");
+  await safeAlter(db, "ALTER TABLE technicians ADD COLUMN availability_status TEXT NOT NULL DEFAULT 'available'");
+  await safeAlter(db, "ALTER TABLE technicians ADD COLUMN image_url TEXT NOT NULL DEFAULT ''");
+  await safeAlter(db, "ALTER TABLE bookings ADD COLUMN booking_type TEXT NOT NULL DEFAULT 'service'");
+  await safeAlter(db, "ALTER TABLE bookings ADD COLUMN category_slug TEXT NOT NULL DEFAULT ''");
+  await safeAlter(db, "ALTER TABLE bookings ADD COLUMN alt_phone TEXT NOT NULL DEFAULT ''");
+  await safeAlter(db, "ALTER TABLE bookings ADD COLUMN location_url TEXT NOT NULL DEFAULT ''");
+  await safeAlter(db, "ALTER TABLE bookings ADD COLUMN location_lat TEXT NOT NULL DEFAULT ''");
+  await safeAlter(db, "ALTER TABLE bookings ADD COLUMN location_lng TEXT NOT NULL DEFAULT ''");
+  await safeAlter(db, 'CREATE INDEX IF NOT EXISTS idx_services_cat ON services (category_slug)');
 
   const settingCount = await db.prepare('SELECT COUNT(*) as c FROM site_settings').first();
   if (!settingCount || Number(settingCount.c) === 0) {
@@ -93,12 +131,24 @@ export async function ensureDatabase(env) {
     await db.batch(stmts);
   }
 
+  const catCount = await db.prepare('SELECT COUNT(*) as c FROM categories').first();
+  if (!catCount || Number(catCount.c) === 0) {
+    await db.batch(DEFAULT_CATEGORIES.map((c) =>
+      db.prepare('INSERT OR IGNORE INTO categories (slug, name, icon, image_url, short_desc, keywords, sort_order, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)').bind(...c, now)
+    ));
+  }
+
   const svcCount = await db.prepare('SELECT COUNT(*) as c FROM services').first();
   if (!svcCount || Number(svcCount.c) === 0) {
     const stmts = DEFAULT_SERVICES.map((s) =>
-      db.prepare('INSERT OR IGNORE INTO services (slug, name, page_title, icon, image_url, short_desc, problem_desc, included_json, faqs_json, price_note, featured, sort_order, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)').bind(...s, now)
+      db.prepare('INSERT OR IGNORE INTO services (slug, name, page_title, category_slug, icon, image_url, short_desc, problem_desc, keywords, included_json, faqs_json, price_note, featured, sort_order, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)').bind(...s, now)
     );
     await db.batch(stmts);
+  } else {
+    const backfillStmts = Object.entries(SERVICE_BACKFILL_META).map(([slug, meta]) =>
+      db.prepare("UPDATE services SET category_slug = ?, keywords = CASE WHEN keywords = '' THEN ? ELSE keywords END WHERE slug = ? AND (keywords = '' OR category_slug IS NULL)").bind(meta.category_slug, meta.keywords, slug)
+    );
+    await db.batch(backfillStmts);
   }
 
   const areaCount = await db.prepare('SELECT COUNT(*) as c FROM areas').first();
@@ -132,14 +182,14 @@ export async function ensureDatabase(env) {
   const techCount = await db.prepare('SELECT COUNT(*) as c FROM technicians').first();
   if (!techCount || Number(techCount.c) === 0) {
     const starterTechs = [
-      ['Technician 1 (Update in Admin)', 'AC & HVAC Specialist', '', 'Confirm exp.', 1],
-      ['Technician 2 (Update in Admin)', 'Plumbing & Leak Expert', '', 'Confirm exp.', 2],
-      ['Technician 3 (Update in Admin)', 'Electrical & DB Specialist', '', 'Confirm exp.', 3],
-      ['Technician 4 (Update in Admin)', 'Carpentry & Finishing', '', 'Confirm exp.', 4],
-      ['Technician 5 (Update in Admin)', 'Painting & Deep Cleaning', '', 'Confirm exp.', 5]
+      ['Technician 1 (Update in Admin)', 'AC & HVAC Specialist', 'cooling-mep', 'Dubai Marina, JLT, JBR', 'available', '', '', 'Confirm exp.', 1],
+      ['Technician 2 (Update in Admin)', 'Plumbing & Leak Expert', 'cooling-mep', 'Downtown Dubai, Business Bay', 'available', '', '', 'Confirm exp.', 2],
+      ['Technician 3 (Update in Admin)', 'Electrical & DB Specialist', 'cooling-mep', 'JVC, Al Barsha, Dubai Hills Estate', 'available', '', '', 'Confirm exp.', 3],
+      ['Technician 4 (Update in Admin)', 'Carpentry & Finishing', 'interiors-finishing', 'Arabian Ranches, Palm Jumeirah', 'available', '', '', 'Confirm exp.', 4],
+      ['Technician 5 (Update in Admin)', 'All-Rounder Maintenance Lead', 'all', 'All Dubai', 'available', '', '', 'Confirm exp.', 5]
     ];
     await db.batch(starterTechs.map((t) =>
-      db.prepare('INSERT INTO technicians (name, specialty, phone, experience, is_active, sort_order, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)').bind(...t, now)
+      db.prepare('INSERT INTO technicians (name, specialty, category_slug, assigned_areas, availability_status, image_url, phone, experience, is_active, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)').bind(...t, now)
     ));
   }
 

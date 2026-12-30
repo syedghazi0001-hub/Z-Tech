@@ -1,13 +1,7 @@
 import { ensureDatabase } from '../_lib/dbEngine.js';
-import { getPublicBootstrap } from '../_lib/contentEngine.js';
-import { jsonResponse } from '../_lib/securityEngine.js';
+import { getCoalescedBootstrap } from '../_lib/cacheEngine.js';
 
-export async function onRequestGet({ env }) {
-  try {
-    await ensureDatabase(env);
-    const data = await getPublicBootstrap(env);
-    return jsonResponse(data, 200, { 'Cache-Control': 'public, max-age=30' });
-  } catch (err) {
-    return jsonResponse({ error: 'Database unavailable', detail: String(err?.message || '') }, 500);
-  }
+export async function onRequestGet({ env, request }) {
+  await ensureDatabase(env);
+  return getCoalescedBootstrap(env, request);
 }

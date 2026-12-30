@@ -1,4 +1,5 @@
 import { hashPassword } from './securityEngine.js';
+import { invalidateMemoryCache } from './cacheEngine.js';
 
 let _tablesReady = false;
 
@@ -237,6 +238,7 @@ export async function bumpDataVersion(env) {
     .prepare('INSERT OR REPLACE INTO site_settings (key, value, updated_at) VALUES (?, ?, ?)')
     .bind('data_version', String(next), now)
     .run();
+  invalidateMemoryCache();
   return next;
 }
 

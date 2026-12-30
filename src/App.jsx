@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import Header from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
 import MobileStickyBar from './components/MobileStickyBar.jsx';
@@ -10,7 +10,7 @@ import AmcPage from './pages/AmcPage.jsx';
 import ServicePage from './pages/ServicePage.jsx';
 import AreaPage from './pages/AreaPage.jsx';
 import LegalPage from './pages/LegalPage.jsx';
-import AdminPage from './pages/AdminPage.jsx';
+const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
 import { apiFetch } from './lib/api.js';
 
 const FALLBACK = {
@@ -46,24 +46,54 @@ export default function App() {
     pathname: window.location.pathname || '/',
     search: window.location.search || ''
   }));
-  const [data, setData] = useState(FALLBACK);
+  const BOOTSTRAP_CACHE_KEY = 'zh_bootstrap_v1';
+  const normalizeBootstrap = (res) => ({
+    ...FALLBACK,
+    ...res,
+    settings: { ...FALLBACK.settings, ...(res?.settings || {}) },
+    categories: Array.isArray(res?.categories) ? res.categories : [],
+    technicians: Array.isArray(res?.technicians) ? res.technicians : [],
+    amc_plans: Array.isArray(res?.amc_plans) ? res.amc_plans : [],
+    projects: Array.isArray(res?.projects) ? res.projects : []
+  });
 
-  const loadBootstrap = async () => {
+  const [data, setData] = useState(() => {
     try {
+      const cached = sessionStorage.getItem(BOOTSTRAP_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed?.data?.settings) return normalizeBootstrap(parsed.data);
+      }
+    } catch {}
+    return FALLBACK;
+  });
+
+  const loadBootstrap = async (force = false) => {
+    try {
+      if (!force) {
+        const cachedRaw = sessionStorage.getItem(BOOTSTRAP_CACHE_KEY);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (cached?.ts && Date.now() - cached.ts < 60 * 1000 && cached?.data?.settings) {
+            setData(normalizeBootstrap(cached.data));
+            return;
+          }
+        }
+      }
       const res = await apiFetch('/api/bootstrap');
       if (res?.settings) {
-        setData({
-          ...FALLBACK,
-          ...res,
-          settings: { ...FALLBACK.settings, ...res.settings },
-          categories: Array.isArray(res.categories) ? res.categories : [],
-          technicians: Array.isArray(res.technicians) ? res.technicians : [],
-          amc_plans: Array.isArray(res.amc_plans) ? res.amc_plans : [],
-          projects: Array.isArray(res.projects) ? res.projects : []
-        });
+        const normalized = normalizeBootstrap(res);
+        setData(normalized);
+        try {
+          sessionStorage.setItem(BOOTSTRAP_CACHE_KEY, JSON.stringify({
+            version: Number(res.data_version) || 1,
+            ts: Date.now(),
+            data: res
+          }));
+        } catch {}
       }
     } catch {
-      // Keeps fallback during local preview
+      // Keeps cached/fallback data during local preview or offline blip
     }
   };
 
@@ -89,7 +119,9 @@ export default function App() {
   if (isAdmin) {
     return (
       <div className="min-h-screen bg-[#F1F5F9]">
-        <AdminPage onRefreshPublic={loadBootstrap} navigate={navigate} />
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-sm font-medium text-slate-500">Loading admin panel...</div>}>
+          <AdminPage onRefreshPublic={() => loadBootstrap(true)} navigate={navigate} />
+        </Suspense>
       </div>
     );
   }

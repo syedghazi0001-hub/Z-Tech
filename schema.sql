@@ -34,6 +34,17 @@ CREATE TABLE IF NOT EXISTS areas (
   updated_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS technicians (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  specialty TEXT NOT NULL,
+  phone TEXT NOT NULL DEFAULT '',
+  experience TEXT NOT NULL DEFAULT '',
+  is_active INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 100,
+  updated_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS faqs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   question TEXT NOT NULL,
@@ -94,5 +105,6 @@ CREATE INDEX IF NOT EXISTS idx_bookings_phone ON bookings (phone);
 CREATE INDEX IF NOT EXISTS idx_bookings_fp ON bookings (fingerprint, created_at);
 CREATE INDEX IF NOT EXISTS idx_services_sort ON services (featured DESC, sort_order ASC);
 CREATE INDEX IF NOT EXISTS idx_areas_sort ON areas (sort_order ASC);
+CREATE INDEX IF NOT EXISTS idx_tech_sort ON technicians (sort_order ASC);
 CREATE INDEX IF NOT EXISTS idx_faqs_sort ON faqs (sort_order ASC);
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs (created_at DESC);

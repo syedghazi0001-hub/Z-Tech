@@ -2,16 +2,18 @@ import { bumpDataVersion, ensureDatabase, writeAuditLog } from '../../_lib/dbEng
 import { jsonResponse, requireAdmin, sanitizeText } from '../../_lib/securityEngine.js';
 
 const EDITABLE_KEYS = [
-  'company_name', 'tagline', 'hero_headline', 'hero_subtext',
-  'topbar_text', 'phone_display', 'phone_raw', 'whatsapp_raw',
-  'instagram_url', 'accent_color', 'footer_credit'
+  'company_name', 'phone_display', 'phone_raw', 'whatsapp_raw',
+  'topbar_text', 'footer_credit',
+  'hero_headline', 'hero_subtext',
+  'services_heading',
+  'instagram_url', 'facebook_url', 'tiktok_url', 'youtube_url',
+  'linkedin_url', 'twitter_url', 'snapchat_url'
 ];
 
 export async function onRequestGet({ request, env }) {
   await ensureDatabase(env);
   const auth = await requireAdmin(request, env);
   if (!auth.ok) return auth.response;
-
   const res = await env.DB.prepare('SELECT key, value FROM site_settings').all();
   return jsonResponse({ settings: Object.fromEntries((res.results || []).map((r) => [r.key, r.value])) });
 }

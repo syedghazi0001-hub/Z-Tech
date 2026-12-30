@@ -80,6 +80,8 @@ export async function ensureDatabase(env) {
     db.prepare('CREATE INDEX IF NOT EXISTS idx_bookings_fp ON bookings (fingerprint, created_at)'),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_services_sort ON services (featured DESC, sort_order ASC)'),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_areas_sort ON areas (sort_order ASC)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS technicians (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, specialty TEXT NOT NULL, phone TEXT NOT NULL DEFAULT \'\', experience TEXT NOT NULL DEFAULT \'\', is_active INTEGER NOT NULL DEFAULT 1, sort_order INTEGER NOT NULL DEFAULT 100, updated_at INTEGER NOT NULL)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_tech_sort ON technicians (sort_order ASC)'),
     db.prepare('CREATE INDEX IF NOT EXISTS idx_faqs_sort ON faqs (sort_order ASC)')
   ]);
 
@@ -125,6 +127,20 @@ export async function ensureDatabase(env) {
         .bind(adminEmail, 'ZH Admin', pwHash, 'admin', now)
         .run();
     }
+  }
+
+  const techCount = await db.prepare('SELECT COUNT(*) as c FROM technicians').first();
+  if (!techCount || Number(techCount.c) === 0) {
+    const starterTechs = [
+      ['Technician 1 (Update in Admin)', 'AC & HVAC Specialist', '', 'Confirm exp.', 1],
+      ['Technician 2 (Update in Admin)', 'Plumbing & Leak Expert', '', 'Confirm exp.', 2],
+      ['Technician 3 (Update in Admin)', 'Electrical & DB Specialist', '', 'Confirm exp.', 3],
+      ['Technician 4 (Update in Admin)', 'Carpentry & Finishing', '', 'Confirm exp.', 4],
+      ['Technician 5 (Update in Admin)', 'Painting & Deep Cleaning', '', 'Confirm exp.', 5]
+    ];
+    await db.batch(starterTechs.map((t) =>
+      db.prepare('INSERT INTO technicians (name, specialty, phone, experience, is_active, sort_order, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)').bind(...t, now)
+    ));
   }
 
   _tablesReady = true;

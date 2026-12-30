@@ -16,15 +16,23 @@ const FALLBACK = {
     topbar_text: '24/7 Service in Dubai',
     hero_headline: 'One Call, We Do It All',
     hero_subtext: 'Licensed 24/7 AC, plumbing & electrical services across Dubai',
+    services_heading: 'Complete Technical Services',
     phone_display: '+971 50 000 0000',
     phone_raw: '971500000000',
     whatsapp_raw: '971500000000',
     instagram_url: 'https://www.instagram.com/zhexperts',
+    facebook_url: '',
+    tiktok_url: '',
+    youtube_url: '',
+    linkedin_url: '',
+    twitter_url: '',
+    snapchat_url: '',
     footer_credit: 'Demo preview by Syed Ghazi'
   },
   services: [],
   areas: [],
-  faqs: []
+  faqs: [],
+  technicians: []
 };
 
 export default function App() {
@@ -37,7 +45,14 @@ export default function App() {
   const loadBootstrap = async () => {
     try {
       const res = await apiFetch('/api/bootstrap');
-      if (res?.settings) setData(res);
+      if (res?.settings) {
+        setData({
+          ...FALLBACK,
+          ...res,
+          settings: { ...FALLBACK.settings, ...res.settings },
+          technicians: Array.isArray(res.technicians) ? res.technicians : []
+        });
+      }
     } catch {
       // Keeps fallback during local preview
     }
@@ -60,11 +75,18 @@ export default function App() {
 
   const params = new URLSearchParams(loc.search);
   const isHome = loc.pathname === '/' || loc.pathname === '';
+  const isAdmin = loc.pathname.startsWith('/admin');
+
+  if (isAdmin) {
+    return (
+      <div className="min-h-screen bg-[#F1F5F9]">
+        <AdminPage onRefreshPublic={loadBootstrap} navigate={navigate} />
+      </div>
+    );
+  }
 
   let view;
-  if (loc.pathname.startsWith('/admin')) {
-    view = <div className="pt-20"><AdminPage onRefreshPublic={loadBootstrap} navigate={navigate} /></div>;
-  } else if (loc.pathname.startsWith('/book')) {
+  if (loc.pathname.startsWith('/book')) {
     view = (
       <div className="pt-16">
         <BookPage

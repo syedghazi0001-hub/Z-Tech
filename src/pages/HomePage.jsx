@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  ArrowRight, MapPin, ChevronRight, ChevronDown, MessageSquareQuote, ArrowUpRight, Sparkles
+  ArrowRight, MapPin, ChevronRight, ChevronDown, MessageSquareQuote, ArrowUpRight, Sparkles, ShieldCheck
 } from 'lucide-react';
 import Hero3D from '../components/Hero3D.jsx';
 import ServiceIcon from '../components/IconMap.jsx';
@@ -49,8 +49,25 @@ const GALLERY_ITEMS = [
   }
 ];
 
+function getInitials(name) {
+  return String(name || 'ZH')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('');
+}
+
+const AVATAR_TONES = [
+  'from-sky-500 to-cyan-600',
+  'from-[#0C1B33] to-sky-700',
+  'from-teal-500 to-emerald-600',
+  'from-indigo-500 to-blue-700',
+  'from-slate-700 to-[#0C1B33]'
+];
+
 export default function HomePage({ data, navigate }) {
-  const { services, areas, faqs } = data;
+  const { services = [], areas = [], faqs = [], technicians = [], settings = {} } = data;
   const [openFaq, setOpenFaq] = useState(0);
   const [activeGallery, setActiveGallery] = useState(GALLERY_ITEMS[0]);
 
@@ -69,21 +86,21 @@ export default function HomePage({ data, navigate }) {
 
   return (
     <div className="overflow-x-clip">
-      {/* 1. CLEAN FULL-BLEED HERO */}
-      <Hero3D settings={data.settings} navigate={navigate} />
+      {/* 1. FULL-BLEED HERO WITH DYNAMIC SOCIALS & TRUST BULLETS */}
+      <Hero3D settings={settings} navigate={navigate} />
 
       {/* 2. SERVICES — SINGLE SLEEK MARQUEE + CLEAN STATIC SPECIALIST GRID */}
       <section id="services" className="py-16 sm:py-24 bg-white overflow-hidden">
         <Reveal variant="up">
           <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <SectionHeading>Complete Technical Services</SectionHeading>
+            <SectionHeading>{settings.services_heading || 'Complete Technical Services'}</SectionHeading>
             <button
               type="button"
               onClick={() => navigate('/book')}
-              className="text-sm font-bold text-[#0C1B33] hover:text-sky-600 inline-flex items-center gap-1.5 border-b-2 border-sky-500 pb-1 self-start sm:self-auto cursor-pointer"
+              className="icon-nudge text-sm font-bold text-[#0C1B33] hover:text-sky-600 inline-flex items-center gap-1.5 border-b-2 border-sky-500 pb-1 self-start sm:self-auto micro-press focus-ring cursor-pointer"
             >
               Book a technician
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 icon-nudge-target" />
             </button>
           </div>
         </Reveal>
@@ -96,7 +113,7 @@ export default function HomePage({ data, navigate }) {
                   key={`${s.slug}-${idx}`}
                   className="w-[300px] sm:w-[350px] shrink-0 bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm card-3d flex flex-col"
                 >
-                  <button type="button" onClick={() => navigate(`/service/${s.slug}`)} className="aspect-[16/10] overflow-hidden bg-slate-100 photo-zoom w-full">
+                  <button type="button" onClick={() => navigate(`/service/${s.slug}`)} className="aspect-[16/10] overflow-hidden bg-slate-100 photo-zoom w-full focus-ring">
                     <img src={s.image_url || '/images/service-ac.jpg'} alt={s.page_title} className="w-full h-full object-cover" loading="lazy" />
                   </button>
                   <div className="p-5 flex flex-col flex-1">
@@ -105,16 +122,16 @@ export default function HomePage({ data, navigate }) {
                         <ServiceIcon name={s.icon} className="w-5 h-5" />
                       </div>
                       <h3 className="font-display font-bold text-base text-[#0C1B33] truncate">
-                        <button type="button" onClick={() => navigate(`/service/${s.slug}`)} className="text-left hover:text-sky-600">
+                        <button type="button" onClick={() => navigate(`/service/${s.slug}`)} className="text-left hover:text-sky-600 transition-colors focus-ring rounded">
                           {s.name}
                         </button>
                       </h3>
                     </div>
                     <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-2 flex-1">{s.short_desc}</p>
                     <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <button type="button" onClick={() => navigate(`/service/${s.slug}`)} className="text-xs font-bold text-sky-700 inline-flex items-center gap-1 hover:text-sky-900">
+                      <button type="button" onClick={() => navigate(`/service/${s.slug}`)} className="icon-nudge text-xs font-bold text-sky-700 inline-flex items-center gap-1 hover:text-sky-900 focus-ring rounded">
                         Explore
-                        <ArrowUpRight className="w-3.5 h-3.5" />
+                        <ArrowUpRight className="w-3.5 h-3.5 icon-nudge-target" />
                       </button>
                       <button type="button" onClick={() => navigate(`/book?service=${encodeURIComponent(s.name)}`)} className="btn-primary-3d px-4 py-1.5 rounded-lg font-bold text-xs cursor-pointer">
                         Book Now
@@ -146,7 +163,7 @@ export default function HomePage({ data, navigate }) {
                   <button
                     type="button"
                     onClick={() => navigate(`/book?service=${encodeURIComponent(s.name)}`)}
-                    className="mt-4 w-full h-9 rounded-xl bg-white group-hover:bg-sky-400 text-[#0C1B33] text-xs font-bold border border-slate-200 group-hover:border-transparent transition-colors cursor-pointer"
+                    className="mt-4 w-full h-9 rounded-xl bg-white group-hover:bg-sky-400 text-[#0C1B33] text-xs font-bold border border-slate-200 group-hover:border-transparent transition-all micro-press focus-ring cursor-pointer"
                   >
                     Book Now
                   </button>
@@ -194,7 +211,47 @@ export default function HomePage({ data, navigate }) {
         </div>
       </section>
 
-      {/* 5. AREAS WE SERVE — HIGH-CONTRAST DUBAI MATRIX */}
+      {/* 5. OUR SPECIALISTS / TECHNICIANS (LIVE FROM D1 — CLEAN INITIAL AVATARS) */}
+      {technicians.length > 0 && (
+        <section id="team" className="py-20 sm:py-24 bg-white border-t border-slate-200">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+            <Reveal variant="up" className="mb-12 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <SectionHeading>Our Field Specialists</SectionHeading>
+              <button
+                type="button"
+                onClick={() => navigate('/book')}
+                className="icon-nudge inline-flex items-center gap-1.5 text-sm font-bold text-[#0C1B33] hover:text-sky-600 micro-press focus-ring self-start sm:self-auto"
+              >
+                Request a specialist
+                <ArrowRight className="w-4 h-4 icon-nudge-target" />
+              </button>
+            </Reveal>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+              {technicians.map((t, idx) => (
+                <Reveal key={t.id || t.name} variant="scale" delay={idx * 45}>
+                  <article className="h-full bg-[#F8FAFC] hover:bg-white rounded-2xl border border-slate-200 p-5 flex flex-col items-start card-3d">
+                    <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${AVATAR_TONES[idx % AVATAR_TONES.length]} text-white font-display font-extrabold text-sm flex items-center justify-center shadow-sm mb-4`}>
+                      {getInitials(t.name)}
+                    </div>
+                    <h3 className="font-display font-bold text-base text-[#0C1B33] leading-snug">{t.name}</h3>
+                    <p className="mt-1 text-xs font-semibold text-sky-700">{t.specialty}</p>
+                    <div className="mt-4 pt-3 border-t border-slate-200/80 w-full flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                      <span className="inline-flex items-center gap-1">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                        Verified Crew
+                      </span>
+                      <span>{t.experience || 'Dubai Crew'}</span>
+                    </div>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 6. AREAS WE SERVE — HIGH-CONTRAST DUBAI MATRIX */}
       <section id="areas" className="relative py-20 sm:py-28 bg-[#0C1B33] text-white overflow-hidden">
         <img src="/images/dubai-marina.jpg" alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover opacity-18" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#071326]/95 via-[#0C1B33]/90 to-[#0C1B33]/85" />
@@ -223,13 +280,13 @@ export default function HomePage({ data, navigate }) {
                   <button
                     type="button"
                     onClick={() => navigate(`/area/${a.slug}`)}
-                    className="group w-full bg-white/[0.08] hover:bg-gradient-to-r hover:from-sky-500 hover:to-cyan-500 backdrop-blur-md border border-white/15 hover:border-sky-300 rounded-2xl px-4 py-4 flex items-center justify-between gap-2 transition-all duration-300 card-3d text-left cursor-pointer"
+                    className="group icon-nudge w-full bg-white/[0.08] hover:bg-gradient-to-r hover:from-sky-500 hover:to-cyan-500 backdrop-blur-md border border-white/15 hover:border-sky-300 rounded-2xl px-4 py-4 flex items-center justify-between gap-2 transition-all duration-300 card-3d micro-press focus-ring text-left cursor-pointer"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <MapPin className="w-4 h-4 text-sky-300 group-hover:text-white shrink-0" />
                       <span className="font-display font-bold text-sm text-white truncate">{a.name}</span>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-sky-300/70 group-hover:text-white shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-sky-300/70 group-hover:text-white icon-nudge-target shrink-0" />
                   </button>
                 </Reveal>
               ))}
@@ -238,7 +295,7 @@ export default function HomePage({ data, navigate }) {
         </div>
       </section>
 
-      {/* 6. OUR RECENT WORK — CLICKABLE SWITCHER (Cloudinary Before/After Pair Ready) */}
+      {/* 7. OUR RECENT WORK — CLICKABLE SWITCHER (Before/After Pair Ready) */}
       <section id="gallery" className="py-20 sm:py-28 bg-[#F4F7FB]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
           <Reveal variant="up" className="mb-10">
@@ -256,7 +313,7 @@ export default function HomePage({ data, navigate }) {
                     <button
                       type="button"
                       onClick={() => setActiveGallery(GALLERY_ITEMS[0])}
-                      className="absolute bottom-4 right-4 px-4 py-2 rounded-full bg-[#0C1B33]/90 hover:bg-sky-600 text-white text-xs font-bold shadow-lg cursor-pointer"
+                      className="absolute bottom-4 right-4 px-4 py-2 rounded-full bg-[#0C1B33]/90 hover:bg-sky-600 text-white text-xs font-bold shadow-lg micro-press focus-ring cursor-pointer"
                     >
                       Open Before / After Pair
                     </button>
@@ -278,13 +335,13 @@ export default function HomePage({ data, navigate }) {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveGallery(item)}
-                  className={`group text-left flex items-center gap-3.5 p-2.5 rounded-2xl border transition-all cursor-pointer ${
+                  className={`group text-left flex items-center gap-3.5 p-2.5 rounded-2xl border transition-all micro-press focus-ring cursor-pointer ${
                     activeGallery.id === item.id
                       ? 'bg-[#0C1B33] border-[#0C1B33] text-white shadow-lg'
                       : 'bg-white border-slate-200 hover:border-sky-400 text-[#0C1B33]'
                   }`}
                 >
-                  <img src={item.thumb} alt={item.title} className="w-16 h-14 rounded-xl object-cover shrink-0" />
+                  <img src={item.thumb} alt={item.title} className="w-16 h-14 rounded-xl object-cover shrink-0 transition-transform duration-300 group-hover:scale-105" />
                   <div className="min-w-0">
                     <div className="font-display font-bold text-xs sm:text-sm truncate">{item.title}</div>
                     <div className={`text-[11px] font-medium mt-0.5 ${activeGallery.id === item.id ? 'text-sky-300' : 'text-slate-500'}`}>
@@ -298,7 +355,7 @@ export default function HomePage({ data, navigate }) {
         </div>
       </section>
 
-      {/* 7. REVIEWS */}
+      {/* 8. REVIEWS */}
       <section className="py-20 bg-white border-y border-slate-200">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
           <Reveal variant="up" className="mb-10">
@@ -307,7 +364,7 @@ export default function HomePage({ data, navigate }) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[1, 2, 3].map((n) => (
               <Reveal key={n} variant="scale" delay={n * 80}>
-                <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-6 min-h-[160px] flex flex-col justify-between">
+                <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-6 min-h-[160px] flex flex-col justify-between hover:border-sky-400 transition-colors">
                   <div className="flex items-center gap-2 text-slate-400 text-xs font-bold uppercase tracking-wider">
                     <MessageSquareQuote className="w-4 h-4" />
                     Google Review Slot 0{n}
@@ -320,7 +377,7 @@ export default function HomePage({ data, navigate }) {
         </div>
       </section>
 
-      {/* 8. FAQ */}
+      {/* 9. FAQ */}
       <section id="faq" className="py-20 sm:py-28 bg-[#F4F7FB]">
         <div className="max-w-4xl mx-auto px-5 sm:px-8">
           <Reveal variant="up" className="mb-12">
@@ -329,12 +386,12 @@ export default function HomePage({ data, navigate }) {
           <div className="space-y-3.5">
             {faqs.map((f, i) => (
               <Reveal key={f.id || i} variant="up" delay={i * 40}>
-                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-                  <button type="button" onClick={() => setOpenFaq(openFaq === i ? -1 : i)} className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-display font-bold text-sm sm:text-base text-[#0C1B33] cursor-pointer">
+                <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:border-sky-300 transition-colors">
+                  <button type="button" onClick={() => setOpenFaq(openFaq === i ? -1 : i)} className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-display font-bold text-sm sm:text-base text-[#0C1B33] focus-ring cursor-pointer">
                     <span>{f.question}</span>
-                    <ChevronDown className={`w-5 h-5 text-sky-600 shrink-0 transition-transform ${openFaq === i ? 'rotate-180' : ''}`} />
+                    <ChevronDown className={`w-5 h-5 text-sky-600 shrink-0 transition-transform duration-200 ${openFaq === i ? 'rotate-180' : ''}`} />
                   </button>
-                  {openFaq === i && <div className="px-6 pb-5 text-sm text-slate-600 leading-relaxed">{f.answer}</div>}
+                  {openFaq === i && <div className="px-6 pb-5 text-sm text-slate-600 leading-relaxed animate-fadeInUp">{f.answer}</div>}
                 </div>
               </Reveal>
             ))}
@@ -342,7 +399,7 @@ export default function HomePage({ data, navigate }) {
         </div>
       </section>
 
-      {/* 9. FINAL CTA */}
+      {/* 10. FINAL CTA */}
       <section className="py-20 bg-gradient-to-br from-[#071326] via-[#0C1B33] to-[#0284C7] text-white text-center px-5">
         <Reveal variant="scale" className="max-w-2xl mx-auto">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/15 text-sky-100 text-xs font-bold mb-5">
@@ -353,7 +410,7 @@ export default function HomePage({ data, navigate }) {
           <button
             type="button"
             onClick={() => navigate('/book')}
-            className="mt-8 px-9 py-4 rounded-full bg-white text-[#0C1B33] font-bold text-sm sm:text-base shadow-2xl hover:bg-sky-50 transition-all hover:-translate-y-0.5 cursor-pointer"
+            className="mt-8 px-9 py-4 rounded-full bg-white text-[#0C1B33] font-bold text-sm sm:text-base shadow-2xl hover:bg-sky-50 transition-all hover:-translate-y-0.5 micro-press focus-ring cursor-pointer"
           >
             Open Booking Page
           </button>

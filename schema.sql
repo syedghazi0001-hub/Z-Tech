@@ -1,0 +1,98 @@
+CREATE TABLE IF NOT EXISTS site_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS services (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  page_title TEXT NOT NULL,
+  icon TEXT NOT NULL DEFAULT 'wrench',
+  image_url TEXT NOT NULL DEFAULT '',
+  short_desc TEXT NOT NULL,
+  problem_desc TEXT NOT NULL DEFAULT '',
+  included_json TEXT NOT NULL DEFAULT '[]',
+  faqs_json TEXT NOT NULL DEFAULT '[]',
+  price_note TEXT NOT NULL DEFAULT 'Confirm with Hassan',
+  featured INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL DEFAULT 100,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS areas (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  showcase_service TEXT NOT NULL DEFAULT 'ac-repair',
+  showcase_title TEXT NOT NULL,
+  note TEXT NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 100,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS faqs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  question TEXT NOT NULL,
+  answer TEXT NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 100,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ref_code TEXT UNIQUE NOT NULL,
+  idempotency_key TEXT UNIQUE NOT NULL,
+  fingerprint TEXT NOT NULL,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  service TEXT NOT NULL,
+  area TEXT NOT NULL,
+  preferred_date TEXT NOT NULL,
+  issue TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new',
+  admin_notes TEXT NOT NULL DEFAULT '',
+  ip_address TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS admin_users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'admin',
+  created_at INTEGER NOT NULL,
+  last_login_at INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+  k TEXT PRIMARY KEY,
+  cnt INTEGER NOT NULL,
+  win_start INTEGER NOT NULL,
+  meta TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor TEXT NOT NULL,
+  action TEXT NOT NULL,
+  target TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings (status);
+CREATE INDEX IF NOT EXISTS idx_bookings_date ON bookings (preferred_date);
+CREATE INDEX IF NOT EXISTS idx_bookings_created ON bookings (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_bookings_phone ON bookings (phone);
+CREATE INDEX IF NOT EXISTS idx_bookings_fp ON bookings (fingerprint, created_at);
+CREATE INDEX IF NOT EXISTS idx_services_sort ON services (featured DESC, sort_order ASC);
+CREATE INDEX IF NOT EXISTS idx_areas_sort ON areas (sort_order ASC);
+CREATE INDEX IF NOT EXISTS idx_faqs_sort ON faqs (sort_order ASC);
+CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs (created_at DESC);

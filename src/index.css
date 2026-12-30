@@ -1,0 +1,102 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --navy: #0C1B33;
+  --deep: #071326;
+  --steel: #0EA5E9;
+  --sky: #0284C7;
+  --teal: #0D9488;
+}
+
+html, body {
+  overflow-x: hidden;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.perspective-hero {
+  perspective: 1200px;
+}
+
+.hero-frame-3d {
+  transform: rotateY(-6deg) rotateX(2deg);
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 30px 60px -20px rgba(7, 19, 38, 0.55), 0 0 0 1px rgba(255,255,255,0.12);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .perspective-hero:hover .hero-frame-3d {
+    transform: rotateY(-1deg) rotateX(0deg) translateY(-4px);
+  }
+  .card-3d:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 22px 44px -18px rgba(12, 27, 51, 0.16), 0 8px 18px -10px rgba(14, 165, 233, 0.22);
+    border-color: rgba(14, 165, 233, 0.55);
+  }
+  .photo-zoom:hover img {
+    transform: scale(1.04);
+  }
+}
+
+.card-3d {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.22s ease;
+}
+
+.photo-zoom img {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) translateZ(36px); }
+  50% { transform: translateY(-8px) translateZ(36px); }
+}
+
+.float-card {
+  animation: floatSlow 5.2s ease-in-out infinite;
+}
+
+.float-card-delay {
+  animation: floatSlow 6s ease-in-out 0.9s infinite;
+}
+
+.btn-primary-3d {
+  background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%);
+  color: #FFFFFF;
+  box-shadow: 0 3px 0 #075985, 0 10px 24px -8px rgba(14, 165, 233, 0.55);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+}
+.btn-primary-3d:hover { filter: brightness(1.05); transform: translateY(-1px); }
+.btn-primary-3d:active { transform: translateY(2px); box-shadow: 0 1px 0 #075985; }
+
+.btn-wa-3d {
+  background: linear-gradient(180deg, #22C55E 0%, #16A34A 100%);
+  color: #FFFFFF;
+  box-shadow: 0 3px 0 #146C34, 0 10px 22px -8px rgba(22, 163, 74, 0.45);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.btn-wa-3d:hover { filter: brightness(1.05); transform: translateY(-1px); }
+.btn-wa-3d:active { transform: translateY(2px); box-shadow: 0 1px 0 #146C34; }
+
+@media (max-width: 767px) {
+  body { padding-bottom: 78px; }
+}
+
+@keyframes dashFlow {
+  to { stroke-dashoffset: -36; }
+}
+.dash-flow {
+  stroke-dasharray: 8 10;
+  animation: dashFlow 1.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-card, .float-card-delay, .dash-flow { animation: none !important; }
+  .hero-frame-3d, .card-3d, .photo-zoom img { transition: none !important; }
+}

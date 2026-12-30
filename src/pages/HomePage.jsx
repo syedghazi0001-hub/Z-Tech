@@ -52,7 +52,7 @@ const STATUS_DOT = {
 };
 
 export default function HomePage({ data, navigate }) {
-  const { categories = [], services = [], areas = [], faqs = [], technicians = [], settings = {} } = data;
+  const { categories = [], services = [], areas = [], faqs = [], technicians = [], amc_plans = [], settings = {} } = data;
   const [openFaq, setOpenFaq] = useState(0);
   const [activeGallery, setActiveGallery] = useState(GALLERY_ITEMS[0]);
   const [activeCat, setActiveCat] = useState('all');
@@ -224,7 +224,7 @@ export default function HomePage({ data, navigate }) {
               {more.map((s) => (
                 <article
                   key={s.slug}
-                  className="group bg-[#F4F7FB] hover:bg-[#0C1B33] rounded-2xl border border-slate-200 hover:border-[#0C1B33] p-5 transition-all duration-300 card-3d flex flex-col"
+                  className="group bg-[#F4F7FB] hover:bg-[#0C1B33] rounded-2xl border border-slate-200 hover:border-sky-400 p-5 transition-all duration-300 hover:-translate-y-2.5 hover:shadow-2xl flex flex-col"
                 >
                   <div className="flex items-start justify-between gap-2 mb-3">
                     <div className="w-11 h-11 rounded-2xl bg-white group-hover:bg-sky-500 text-sky-600 group-hover:text-white border border-slate-200 group-hover:border-sky-400 flex items-center justify-center shadow-sm transition-colors">
@@ -235,15 +235,30 @@ export default function HomePage({ data, navigate }) {
                       {s.category_name || catMap[s.category_slug]?.name || 'General'}
                     </span>
                   </div>
-                  <h4 className="font-display font-bold text-sm text-[#0C1B33] group-hover:text-white transition-colors">{s.name}</h4>
-                  <p className="mt-1.5 text-xs text-slate-600 group-hover:text-slate-300 leading-relaxed flex-1 transition-colors">{s.short_desc}</p>
                   <button
                     type="button"
-                    onClick={() => navigate(`/book?service=${encodeURIComponent(s.name)}&category=${encodeURIComponent(s.category_slug || '')}`)}
-                    className="mt-4 w-full h-9 rounded-xl bg-white group-hover:bg-sky-400 text-[#0C1B33] text-xs font-bold border border-slate-200 group-hover:border-transparent transition-all micro-press focus-ring cursor-pointer"
+                    onClick={() => navigate(`/service/${s.slug}`)}
+                    className="text-left font-display font-bold text-sm text-[#0C1B33] group-hover:text-sky-300 transition-colors cursor-pointer"
                   >
-                    Book Now
+                    {s.name}
                   </button>
+                  <p className="mt-1.5 text-xs text-slate-600 group-hover:text-slate-300 leading-relaxed flex-1 transition-colors">{s.short_desc}</p>
+                  <div className="mt-4 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/service/${s.slug}`)}
+                      className="flex-1 h-9 rounded-xl bg-white/90 group-hover:bg-white/15 text-[#0C1B33] group-hover:text-white text-xs font-bold border border-slate-200 group-hover:border-white/20 transition-all cursor-pointer"
+                    >
+                      Details
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/book?service=${encodeURIComponent(s.name)}&category=${encodeURIComponent(s.category_slug || '')}`)}
+                      className="flex-1 h-9 rounded-xl bg-[#0C1B33] group-hover:bg-sky-400 text-white group-hover:text-[#0C1B33] text-xs font-bold transition-all cursor-pointer"
+                    >
+                      Book
+                    </button>
+                  </div>
                 </article>
               ))}
             </div>
@@ -267,29 +282,31 @@ export default function HomePage({ data, navigate }) {
           </Reveal>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {[
-              { title: 'Apartment Essential', sub: 'Studios, 1BR & 2BR', icon: Home, items: ['2 AC preventive services / yr', 'Electrical & DB safety check', 'Priority 24/7 dispatch'] },
-              { title: 'Villa Complete Care', sub: 'Townhouses & Villas', icon: Sparkles, dark: true, items: ['3 AC services across all zones', '2 plumbing & electrical audits', 'Water tank sanitization check'] },
-              { title: 'Commercial Pro', sub: 'Offices & Retail', icon: Building2, items: ['Quarterly HVAC deep service', 'Off-hours visit scheduling', 'Monthly maintenance report'] }
-            ].map((p) => {
-              const Icon = p.icon;
+            {(amc_plans.length > 0 ? amc_plans : [
+              { id: 1, name: 'Apartment Essential', subtitle: 'Studios, 1BR & 2BR', features: ['2 AC preventive services / yr', 'Electrical & DB safety check', 'Priority 24/7 dispatch'], is_popular: false },
+              { id: 2, name: 'Villa Complete Care', subtitle: 'Townhouses & Villas', features: ['3 AC services across all zones', '2 plumbing & electrical audits', 'Water tank sanitization check'], is_popular: true },
+              { id: 3, name: 'Commercial Pro', subtitle: 'Offices & Retail', features: ['Quarterly HVAC deep service', 'Off-hours visit scheduling', 'Monthly maintenance report'], is_popular: false }
+            ]).map((p, idx) => {
+              const Icon = idx === 1 ? Sparkles : idx === 2 ? Building2 : Home;
+              const dark = Boolean(p.is_popular);
+              const items = Array.isArray(p.features) ? p.features.slice(0, 4) : [];
               return (
                 <div
-                  key={p.title}
-                  className={`rounded-3xl p-6 border flex flex-col card-3d ${
-                    p.dark ? 'bg-[#0C1B33] text-white border-[#0C1B33] shadow-xl' : 'bg-white text-[#0C1B33] border-slate-200 shadow-sm'
+                  key={p.id || p.name}
+                  className={`rounded-3xl p-6 border flex flex-col transition-all duration-300 hover:-translate-y-2 hover:shadow-xl ${
+                    dark ? 'bg-[#0C1B33] text-white border-[#0C1B33] shadow-xl' : 'bg-white text-[#0C1B33] border-slate-200 shadow-sm'
                   }`}
                 >
-                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center mb-4 ${p.dark ? 'bg-sky-500 text-white' : 'bg-sky-50 text-sky-600'}`}>
+                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center mb-4 ${dark ? 'bg-sky-500 text-white' : 'bg-sky-50 text-sky-600'}`}>
                     <Icon className="w-5 h-5" />
                   </div>
-                  <h3 className="font-display font-bold text-lg">{p.title}</h3>
-                  <p className={`text-xs mt-0.5 ${p.dark ? 'text-sky-200' : 'text-slate-500'}`}>{p.sub}</p>
+                  <h3 className="font-display font-bold text-lg">{p.name}</h3>
+                  <p className={`text-xs mt-0.5 ${dark ? 'text-sky-200' : 'text-slate-500'}`}>{p.subtitle}</p>
                   <ul className="mt-4 space-y-2 flex-1">
-                    {p.items.map((it) => (
+                    {items.map((it) => (
                       <li key={it} className="flex items-center gap-2 text-xs sm:text-sm">
-                        <CheckCircle2 className={`w-4 h-4 shrink-0 ${p.dark ? 'text-emerald-400' : 'text-emerald-600'}`} />
-                        <span className={p.dark ? 'text-slate-200' : 'text-slate-600'}>{it}</span>
+                        <CheckCircle2 className={`w-4 h-4 shrink-0 ${dark ? 'text-emerald-400' : 'text-emerald-600'}`} />
+                        <span className={dark ? 'text-slate-200' : 'text-slate-600'}>{it}</span>
                       </li>
                     ))}
                   </ul>
@@ -297,7 +314,7 @@ export default function HomePage({ data, navigate }) {
                     type="button"
                     onClick={() => navigate('/amc')}
                     className={`mt-5 w-full h-10 rounded-xl text-xs font-bold transition-all micro-press cursor-pointer ${
-                      p.dark ? 'bg-sky-400 hover:bg-sky-300 text-[#0C1B33]' : 'bg-[#0C1B33] hover:bg-sky-600 text-white'
+                      dark ? 'bg-sky-400 hover:bg-sky-300 text-[#0C1B33]' : 'bg-[#0C1B33] hover:bg-sky-600 text-white'
                     }`}
                   >
                     Explore Plan

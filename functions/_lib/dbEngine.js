@@ -4,6 +4,7 @@ let _tablesReady = false;
 
 const DEFAULT_SETTINGS = {
   company_name: 'ZH Technical Expert',
+  logo_url: '',
   tagline: 'Dubai Property & Technical Maintenance',
   hero_headline: 'One Call, We Do It All',
   hero_subtext: 'Licensed 24/7 AC, plumbing & electrical services across Dubai',
@@ -93,6 +94,8 @@ export async function ensureDatabase(env) {
     db.prepare('CREATE TABLE IF NOT EXISTS services (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, page_title TEXT NOT NULL, category_slug TEXT NOT NULL DEFAULT \'cooling-mep\', icon TEXT NOT NULL DEFAULT \'wrench\', image_url TEXT NOT NULL DEFAULT \'\', short_desc TEXT NOT NULL, problem_desc TEXT NOT NULL DEFAULT \'\', keywords TEXT NOT NULL DEFAULT \'\', included_json TEXT NOT NULL DEFAULT \'[]\', faqs_json TEXT NOT NULL DEFAULT \'[]\', price_note TEXT NOT NULL DEFAULT \'Confirm with Hassan\', featured INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 100, is_active INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS areas (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, showcase_service TEXT NOT NULL DEFAULT \'ac-repair\', showcase_title TEXT NOT NULL, note TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 100, is_active INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS technicians (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, specialty TEXT NOT NULL, category_slug TEXT NOT NULL DEFAULT \'all\', assigned_areas TEXT NOT NULL DEFAULT \'All Dubai\', availability_status TEXT NOT NULL DEFAULT \'available\', image_url TEXT NOT NULL DEFAULT \'\', phone TEXT NOT NULL DEFAULT \'\', experience TEXT NOT NULL DEFAULT \'\', is_active INTEGER NOT NULL DEFAULT 1, sort_order INTEGER NOT NULL DEFAULT 100, updated_at INTEGER NOT NULL)'),
+    db.prepare('CREATE TABLE IF NOT EXISTS amc_plans (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, subtitle TEXT NOT NULL DEFAULT \'\', price_note TEXT NOT NULL DEFAULT \'Confirm with Hassan\', badge TEXT NOT NULL DEFAULT \'\', features_json TEXT NOT NULL DEFAULT \'[]\', is_popular INTEGER NOT NULL DEFAULT 0, sort_order INTEGER NOT NULL DEFAULT 100, is_active INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)'),
+    db.prepare('CREATE INDEX IF NOT EXISTS idx_amc_sort ON amc_plans (sort_order ASC)'),
     db.prepare('CREATE TABLE IF NOT EXISTS faqs (id INTEGER PRIMARY KEY AUTOINCREMENT, question TEXT NOT NULL, answer TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 100, is_active INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, ref_code TEXT UNIQUE NOT NULL, idempotency_key TEXT UNIQUE NOT NULL, fingerprint TEXT NOT NULL, booking_type TEXT NOT NULL DEFAULT \'service\', category_slug TEXT NOT NULL DEFAULT \'\', name TEXT NOT NULL, phone TEXT NOT NULL, alt_phone TEXT NOT NULL DEFAULT \'\', service TEXT NOT NULL, area TEXT NOT NULL, location_url TEXT NOT NULL DEFAULT \'\', location_lat TEXT NOT NULL DEFAULT \'\', location_lng TEXT NOT NULL DEFAULT \'\', preferred_date TEXT NOT NULL, issue TEXT NOT NULL, status TEXT NOT NULL DEFAULT \'new\', admin_notes TEXT NOT NULL DEFAULT \'\', ip_address TEXT NOT NULL DEFAULT \'\', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS admin_users (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT \'admin\', created_at INTEGER NOT NULL, last_login_at INTEGER NOT NULL DEFAULT 0)'),
@@ -121,6 +124,7 @@ export async function ensureDatabase(env) {
   await safeAlter(db, "ALTER TABLE bookings ADD COLUMN location_url TEXT NOT NULL DEFAULT ''");
   await safeAlter(db, "ALTER TABLE bookings ADD COLUMN location_lat TEXT NOT NULL DEFAULT ''");
   await safeAlter(db, "ALTER TABLE bookings ADD COLUMN location_lng TEXT NOT NULL DEFAULT ''");
+  await safeAlter(db, "ALTER TABLE bookings ADD COLUMN address TEXT NOT NULL DEFAULT ''");
   await safeAlter(db, 'CREATE INDEX IF NOT EXISTS idx_services_cat ON services (category_slug)');
 
   const settingCount = await db.prepare('SELECT COUNT(*) as c FROM site_settings').first();
@@ -190,6 +194,19 @@ export async function ensureDatabase(env) {
     ];
     await db.batch(starterTechs.map((t) =>
       db.prepare('INSERT INTO technicians (name, specialty, category_slug, assigned_areas, availability_status, image_url, phone, experience, is_active, sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)').bind(...t, now)
+    ));
+  }
+
+
+  const amcCount = await db.prepare('SELECT COUNT(*) as c FROM amc_plans').first();
+  if (!amcCount || Number(amcCount.c) === 0) {
+    const starterPlans = [
+      ['apartment-essential', 'Apartment Essential', 'Studios, 1BR & 2BR Apartments', 'Confirm with Hassan', '', JSON.stringify(['2 scheduled AC preventive services / year', '1 electrical & DB safety inspection / year', '1 plumbing & leak check / year', 'Priority 24/7 emergency callout support']), 0, 1],
+      ['villa-complete', 'Villa Complete Care', 'Townhouses & Family Villas', 'Confirm with Hassan', 'Most Popular', JSON.stringify(['3 scheduled AC services across all zones / year', '2 full electrical & plumbing inspections / year', '1 water tank sanitization check / year', '1 handyman / carpentry tune-up visit']), 1, 2],
+      ['commercial-pro', 'Commercial & Office Pro', 'Offices, Clinics & Retail Spaces', 'Confirm with Hassan', '', JSON.stringify(['Quarterly HVAC & filter deep maintenance', 'Bi-annual DB panel load & safety testing', 'Off-hours & weekend visit scheduling', 'Monthly service log & warranty documentation']), 0, 3]
+    ];
+    await db.batch(starterPlans.map((p) =>
+      db.prepare('INSERT OR IGNORE INTO amc_plans (slug, name, subtitle, price_note, badge, features_json, is_popular, sort_order, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)').bind(...p, now)
     ));
   }
 

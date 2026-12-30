@@ -64,6 +64,20 @@ CREATE TABLE IF NOT EXISTS technicians (
   updated_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS amc_plans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  subtitle TEXT NOT NULL DEFAULT '',
+  price_note TEXT NOT NULL DEFAULT 'Confirm with Hassan',
+  badge TEXT NOT NULL DEFAULT '',
+  features_json TEXT NOT NULL DEFAULT '[]',
+  is_popular INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL DEFAULT 100,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS faqs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   question TEXT NOT NULL,
@@ -85,11 +99,12 @@ CREATE TABLE IF NOT EXISTS bookings (
   alt_phone TEXT NOT NULL DEFAULT '',
   service TEXT NOT NULL,
   area TEXT NOT NULL,
+  address TEXT NOT NULL DEFAULT '',
   location_url TEXT NOT NULL DEFAULT '',
   location_lat TEXT NOT NULL DEFAULT '',
   location_lng TEXT NOT NULL DEFAULT '',
   preferred_date TEXT NOT NULL,
-  issue TEXT NOT NULL,
+  issue TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'new',
   admin_notes TEXT NOT NULL DEFAULT '',
   ip_address TEXT NOT NULL DEFAULT '',
@@ -124,6 +139,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_categories_sort ON categories (sort_order ASC);
+CREATE INDEX IF NOT EXISTS idx_amc_sort ON amc_plans (sort_order ASC);
 CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings (status);
 CREATE INDEX IF NOT EXISTS idx_bookings_date ON bookings (preferred_date);
 CREATE INDEX IF NOT EXISTS idx_bookings_created ON bookings (created_at DESC);

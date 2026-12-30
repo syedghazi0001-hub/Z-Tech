@@ -34,7 +34,8 @@ const FALLBACK = {
   services: [],
   areas: [],
   faqs: [],
-  technicians: []
+  technicians: [],
+  amc_plans: []
 };
 
 export default function App() {
@@ -53,7 +54,8 @@ export default function App() {
           ...res,
           settings: { ...FALLBACK.settings, ...res.settings },
           categories: Array.isArray(res.categories) ? res.categories : [],
-          technicians: Array.isArray(res.technicians) ? res.technicians : []
+          technicians: Array.isArray(res.technicians) ? res.technicians : [],
+          amc_plans: Array.isArray(res.amc_plans) ? res.amc_plans : []
         });
       }
     } catch {
@@ -108,7 +110,7 @@ export default function App() {
   } else if (loc.pathname.startsWith('/amc')) {
     view = (
       <div className="pt-16">
-        <AmcPage areas={data.areas} settings={data.settings} navigate={navigate} />
+        <AmcPage plans={data.amc_plans} areas={data.areas} navigate={navigate} />
       </div>
     );
   } else if (loc.pathname.startsWith('/service/')) {

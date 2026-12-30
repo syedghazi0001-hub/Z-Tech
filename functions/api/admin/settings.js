@@ -2,7 +2,7 @@ import { bumpDataVersion, ensureDatabase, writeAuditLog } from '../../_lib/dbEng
 import { jsonResponse, requireAdmin, sanitizeText } from '../../_lib/securityEngine.js';
 
 const EDITABLE_KEYS = [
-  'company_name', 'phone_display', 'phone_raw', 'whatsapp_raw',
+  'company_name', 'logo_url', 'phone_display', 'phone_raw', 'whatsapp_raw',
   'topbar_text', 'footer_credit',
   'hero_headline', 'hero_subtext',
   'services_heading',

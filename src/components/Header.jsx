@@ -29,10 +29,10 @@ export default function Header({ settings, navigate, isHome }) {
 
   const navItems = [
     ['services', 'Services'],
+    ['amc', 'Annual Plans'],
     ['why-us', 'Why Us'],
     ['team', 'Team'],
     ['areas', 'Areas'],
-    ['gallery', 'Our Work'],
     ['faq', 'FAQ']
   ];
 
@@ -48,19 +48,16 @@ export default function Header({ settings, navigate, isHome }) {
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="group flex items-center gap-2.5 shrink-0 text-left micro-press focus-ring rounded-full pr-2"
+          className="group flex items-center gap-2.5 shrink-0 text-left micro-press focus-ring rounded-full pr-2 cursor-pointer"
         >
-          <svg
-            width="26"
-            height="22"
-            viewBox="0 0 28 24"
-            fill="none"
-            aria-hidden="true"
-            className="transition-transform duration-300 group-hover:scale-105"
-          >
-            <path d="M2 5H13L3.5 19H13" stroke="#111827" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M16 5V19M25 5V19M16 12H25" stroke="#111827" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          {settings.logo_url ? (
+            <img src={settings.logo_url} alt={settings.company_name || 'Logo'} className="h-7 w-auto object-contain rounded" />
+          ) : (
+            <svg width="26" height="22" viewBox="0 0 28 24" fill="none" aria-hidden="true" className="transition-transform duration-300 group-hover:scale-105">
+              <path d="M2 5H13L3.5 19H13" stroke="#111827" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M16 5V19M25 5V19M16 12H25" stroke="#111827" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
           <span className="font-display font-bold text-sm sm:text-[16px] tracking-tight text-[#111827] whitespace-nowrap">
             {settings.company_name || 'ZH Technical Expert'}
           </span>
@@ -75,7 +72,7 @@ export default function Header({ settings, navigate, isHome }) {
             <button
               key={id}
               type="button"
-              onClick={() => jumpSection(id)}
+              onClick={() => id === 'amc' ? navigate('/amc') : jumpSection(id)}
               className={`relative py-1 transition-all duration-200 hover:-translate-y-0.5 focus-ring rounded-md cursor-pointer ${
                 solid ? 'hover:text-sky-600' : 'hover:text-white'
               } after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[2px] after:rounded-full after:scale-x-0 hover:after:scale-x-100 after:transition-transform after:duration-200 ${
@@ -116,17 +113,13 @@ export default function Header({ settings, navigate, isHome }) {
             <button
               key={id}
               type="button"
-              onClick={() => jumpSection(id)}
+              onClick={() => { setOpen(false); id === 'amc' ? navigate('/amc') : jumpSection(id); }}
               className="block w-full text-left px-4 py-2.5 rounded-xl font-semibold text-sm text-[#0C1B33] hover:bg-slate-100 active:scale-[0.99] transition-all"
             >
               {label}
             </button>
           ))}
-          <button
-            type="button"
-            onClick={goBook}
-            className="block w-full text-left px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-[#0C1B33] hover:bg-sky-600 active:scale-[0.99] transition-all"
-          >
+          <button type="button" onClick={goBook} className="block w-full text-left px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-[#0C1B33]">
             Book Now
           </button>
         </div>

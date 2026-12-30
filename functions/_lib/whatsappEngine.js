@@ -9,26 +9,21 @@ export function buildWhatsAppUrl(phoneRaw, message) {
 }
 
 export function buildBookingWhatsAppMessage(companyName, booking) {
-  const typeLabel =
-    booking.booking_type === 'amc'
-      ? 'Annual Maintenance Contract (AMC)'
-      : booking.booking_type === 'site_visit'
-      ? 'Free Site Visit'
-      : 'Service Booking';
-
+  const typeLabel = booking.booking_type === 'amc' ? 'Annual Maintenance Contract (AMC)' : 'Service Booking';
   const lines = [
     `Hello ${companyName || 'ZH Technical Expert'},`,
     '',
-    `*New ${typeLabel} Request*`,
+    `*New ${typeLabel}*`,
     `• Ref: ${booking.ref_code}`,
     `• Name: ${booking.name}`,
     `• Phone: ${booking.phone}`,
-    booking.alt_phone ? `• Alt / WhatsApp: ${booking.alt_phone}` : null,
+    booking.alt_phone ? `• WhatsApp / Alt: ${booking.alt_phone}` : null,
     `• Service: ${booking.service}`,
     `• Area: ${booking.area}`,
-    `• Preferred Date: ${booking.preferred_date}`,
+    booking.address ? `• Address: ${booking.address}` : null,
     booking.location_url ? `• Live Location: ${booking.location_url}` : null,
-    `• Details: ${booking.issue}`
+    `• Preferred Date: ${booking.preferred_date}`,
+    booking.issue ? `• Details: ${booking.issue}` : null
   ].filter(Boolean);
 
   return lines.join('\n');

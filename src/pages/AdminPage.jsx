@@ -2,18 +2,20 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ShieldCheck, LogOut, RefreshCw, Download, Trash2, MessageCircle, Plus, Save,
   CalendarCheck2, Users, Wrench, MapPin, HelpCircle, Phone, FileText, Layers,
-  PanelLeftClose, PanelLeftOpen, Menu, X, ExternalLink, Send, CheckCircle2, Star, Image as ImageIcon
+  PanelLeftClose, PanelLeftOpen, Menu, X, ExternalLink, Eye, Pencil, CheckCircle2, ClipboardList
 } from 'lucide-react';
 import { apiFetch, buildWaLink } from '../lib/api.js';
+import ImageUploadField from '../components/ImageUploadField.jsx';
 
 const SIDEBAR_ITEMS = [
   { id: 'bookings', label: 'Bookings', icon: CalendarCheck2 },
   { id: 'categories', label: 'Categories', icon: Layers },
   { id: 'services', label: 'Services', icon: Wrench },
   { id: 'technicians', label: 'Technicians', icon: Users },
+  { id: 'amc', label: 'AMC Plans', icon: ClipboardList },
   { id: 'areas', label: 'Areas', icon: MapPin },
   { id: 'faqs', label: 'FAQs', icon: HelpCircle },
-  { id: 'contact', label: 'Contact & Social', icon: Phone },
+  { id: 'contact', label: 'Contact & Logo', icon: Phone },
   { id: 'audit', label: 'Audit Logs', icon: FileText }
 ];
 
@@ -25,13 +27,14 @@ const STATUS_TEMPLATES = [
 
 const ETA_OPTIONS = ['30 mins', '45 mins', '60 mins', '90 mins', '2 hours', 'As scheduled'];
 
-const STATUS_BADGE = {
-  new: 'bg-amber-50 text-amber-800 border-amber-200',
-  confirmed: 'bg-sky-50 text-sky-800 border-sky-200',
-  assigned: 'bg-indigo-50 text-indigo-800 border-indigo-200',
-  completed: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  cancelled: 'bg-red-50 text-red-700 border-red-200'
-};
+function safeParseList(jsonStr) {
+  try {
+    const arr = JSON.parse(jsonStr || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function AdminPage({ onRefreshPublic, navigate }) {
   const [auth, setAuth] = useState({ checked: false, user: null });
@@ -48,24 +51,21 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
   const [settings, setSettings] = useState({});
   const [categories, setCategories] = useState([]);
   const [services, setServices] = useState([]);
+  const [technicians, setTechnicians] = useState([]);
+  const [amcPlans, setAmcPlans] = useState([]);
   const [areas, setAreas] = useState([]);
   const [faqs, setFaqs] = useState([]);
-  const [technicians, setTechnicians] = useState([]);
 
   const [msg, setMsg] = useState('');
   const [errMsg, setErrMsg] = useState('');
   const [search, setSearch] = useState('');
+  const [dateFilterMode, setDateFilterMode] = useState('all'); // all | today | yesterday | week | custom
+  const [customDate, setCustomDate] = useState('');
   const [liveVersion, setLiveVersion] = useState(0);
   const [lastSynced, setLastSynced] = useState('');
 
-  // Add forms
-  const [newCat, setNewCat] = useState({ name: '', short_desc: '', keywords: '', image_url: '', icon: 'layers' });
-  const [newTech, setNewTech] = useState({ name: '', specialty: '', category_slug: 'all', assigned_areas: 'All Dubai', availability_status: 'available', image_url: '', phone: '', experience: '' });
-  const [newService, setNewService] = useState({ name: '', page_title: '', category_slug: 'cooling-mep', price_note: 'Confirm with Hassan', short_desc: '', keywords: '', image_url: '', icon: 'wrench', featured: false });
-  const [newArea, setNewArea] = useState({ name: '', note: '' });
-  const [newFaq, setNewFaq] = useState({ question: '', answer: '' });
-
-  // WhatsApp Dispatch Modal state
+  // Clean Pop-out Form Modals
+  const [viewBooking, setViewBooking] = useState(null);
   const [waModal, setWaModal] = useState(null);
   const [waTemplate, setWaTemplate] = useState('accepted');
   const [waTechId, setWaTechId] = useState('');
@@ -73,8 +73,10 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
   const [waCustomText, setWaCustomText] = useState('');
   const [waAutoStatus, setWaAutoStatus] = useState(true);
 
+  const [editor, setEditor] = useState(null); // { type: 'category'|'service'|'technician'|'amc'|'area'|'faq', data: {...}, isNew: bool }
+
   const toast = (text) => { setErrMsg(''); setMsg(text); setTimeout(() => setMsg(''), 3200); };
-  const fail = (text) => { setMsg(''); setErrMsg(text || 'Action failed'); setTimeout(() => setErrMsg(''), 4000); };
+  const fail = (text) => { setMsg(''); setErrMsg(text || 'Action failed'); setTimeout(() => setErrMsg(''), 4500); };
 
   useEffect(() => {
     apiFetch('/api/admin/me')
@@ -89,24 +91,26 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
   }, [loginCooldown]);
 
   const loadAll = async () => {
-    const [bRes, sRes, stRes, cRes, svRes, aRes, fRes, tRes] = await Promise.all([
+    const [bRes, sRes, stRes, cRes, svRes, tRes, pRes, aRes, fRes] = await Promise.all([
       apiFetch('/api/admin/bookings'),
       apiFetch('/api/admin/stats'),
       apiFetch('/api/admin/settings'),
       apiFetch('/api/admin/categories'),
       apiFetch('/api/admin/services'),
+      apiFetch('/api/admin/technicians'),
+      apiFetch('/api/admin/amc-plans'),
       apiFetch('/api/admin/areas'),
-      apiFetch('/api/admin/faqs'),
-      apiFetch('/api/admin/technicians')
+      apiFetch('/api/admin/faqs')
     ]);
     setBookings(bRes.bookings || []);
     setStats(sRes || { total: 0, byStatus: {}, logs: [] });
     setSettings(stRes.settings || {});
     setCategories(cRes.categories || []);
     setServices(svRes.services || []);
+    setTechnicians(tRes.technicians || []);
+    setAmcPlans(pRes.plans || []);
     setAreas(aRes.areas || []);
     setFaqs(fRes.faqs || []);
-    setTechnicians(tRes.technicians || []);
     setLastSynced(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
   };
 
@@ -132,20 +136,35 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
   const activeTechs = useMemo(() => technicians.filter((t) => t.is_active !== 0), [technicians]);
   const catMap = useMemo(() => Object.fromEntries(categories.map((c) => [c.slug, c.name])), [categories]);
 
-  // Smart rank technicians for a booking by category + assigned Dubai area
+  const filteredBookings = useMemo(() => {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const yestStr = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const weekAgoStr = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+    const q = search.toLowerCase();
+
+    return bookings.filter((b) => {
+      const d = String(b.preferred_date || '');
+      if (dateFilterMode === 'today' && d !== todayStr) return false;
+      if (dateFilterMode === 'yesterday' && d !== yestStr) return false;
+      if (dateFilterMode === 'week' && d < weekAgoStr) return false;
+      if (dateFilterMode === 'custom' && customDate && d !== customDate) return false;
+      if (!q) return true;
+      return `${b.ref_code} ${b.name} ${b.phone} ${b.alt_phone} ${b.service} ${b.area} ${b.address} ${b.issue}`.toLowerCase().includes(q);
+    });
+  }, [bookings, search, dateFilterMode, customDate]);
+
   const getRankedTechsForBooking = (booking) => {
     if (!booking) return [];
     const bCat = booking.category_slug || services.find((s) => s.name === booking.service)?.category_slug || '';
     const bArea = String(booking.area || '').toLowerCase();
-
     return activeTechs
       .map((t) => {
         const catMatch = t.category_slug === 'all' || (bCat && t.category_slug === bCat);
         const areaStr = String(t.assigned_areas || '').toLowerCase();
         const areaMatch = areaStr.includes('all dubai') || (bArea && areaStr.includes(bArea));
         let score = 0;
-        let tag = 'Other Crew';
-        if (catMatch && areaMatch) { score = 3; tag = '★ Best Match'; }
+        let tag = 'Other';
+        if (catMatch && areaMatch) { score = 3; tag = 'Best Match'; }
         else if (catMatch) { score = 2; tag = 'Category Match'; }
         else if (areaMatch) { score = 1; tag = 'Area Match'; }
         if (t.availability_status === 'available') score += 0.5;
@@ -163,23 +182,21 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
       `*${tpl.header}*`,
       '',
       `• Ref: ${booking.ref_code}`,
-      `• Client: ${booking.name}`,
+      `• Name: ${booking.name}`,
       `• Phone: ${booking.phone}`,
-      booking.alt_phone ? `• Alt Phone: ${booking.alt_phone}` : null,
+      booking.alt_phone ? `• WhatsApp / Botim: ${booking.alt_phone}` : null,
       `• Service: ${booking.service}`,
       `• Area: ${booking.area}`,
+      booking.address ? `• Address: ${booking.address}` : null,
       booking.location_url ? `• Live Location: ${booking.location_url}` : null,
       `• Date: ${booking.preferred_date || 'Flexible'}`,
-      booking.issue ? `• Issue: ${booking.issue}` : null
-    ].filter((x) => x !== null);
-
+      booking.issue ? `• Details: ${booking.issue}` : null
+    ].filter(Boolean);
     if (tech) {
       lines.push(`• Technician: ${tech.name} (${tech.specialty})`);
       if (tech.phone) lines.push(`• Tech Phone: ${tech.phone}`);
     }
-    if (tplId !== 'completed' && eta) {
-      lines.push(`• Arrival ETA: ${eta}`);
-    }
+    if (tplId !== 'completed' && eta) lines.push(`• Arrival ETA: ${eta}`);
     lines.push('', `— ${settings.company_name || 'ZH Technical Expert'}`);
     return lines.join('\n');
   };
@@ -201,10 +218,8 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
     setWaCustomText(buildStructuredWaMessage(waModal, nextTpl, nextTech, nextEta));
   };
 
-  const sendWaDispatch = async () => {
-    if (!waModal) return;
-    window.open(buildWaLink(waModal.phone, waCustomText), '_blank', 'noopener,noreferrer');
-    if (waAutoStatus) {
+  const handleDispatchStatusAfterLink = async () => {
+    if (waModal && waAutoStatus) {
       const tpl = STATUS_TEMPLATES.find((x) => x.id === waTemplate);
       if (tpl?.nextStatus) {
         try {
@@ -212,7 +227,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
             method: 'PATCH',
             body: JSON.stringify({ id: waModal.id, status: tpl.nextStatus, admin_notes: waModal.admin_notes || '' })
           });
-          toast(`Dispatched WhatsApp & updated ${waModal.ref_code} → ${tpl.nextStatus}`);
+          toast(`WhatsApp opened & ${waModal.ref_code} updated to ${tpl.nextStatus}`);
           loadAll();
         } catch (err) { fail(err.message); }
       }
@@ -242,100 +257,57 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
       await apiFetch('/api/admin/bookings', { method: 'PATCH', body: JSON.stringify({ id: b.id, status, admin_notes: b.admin_notes || '' }) });
       toast(`Updated ${b.ref_code} → ${status}`);
       loadAll();
+      if (viewBooking?.id === b.id) setViewBooking({ ...viewBooking, status });
     } catch (err) { fail(err.message); }
   };
 
-  const deleteBooking = async (id) => {
-    try { await apiFetch(`/api/admin/bookings?id=${id}`, { method: 'DELETE' }); toast('Booking deleted'); loadAll(); }
-    catch (err) { fail(err.message); }
-  };
-
-  const addCategory = async (e) => {
+  const saveEditor = async (e) => {
     e.preventDefault();
+    if (!editor) return;
+    const { type, data, isNew } = editor;
+    const endpointMap = {
+      category: '/api/admin/categories',
+      service: '/api/admin/services',
+      technician: '/api/admin/technicians',
+      amc: '/api/admin/amc-plans',
+      area: '/api/admin/areas',
+      faq: '/api/admin/faqs'
+    };
     try {
-      await apiFetch('/api/admin/categories', { method: 'POST', body: JSON.stringify(newCat) });
-      setNewCat({ name: '', short_desc: '', keywords: '', image_url: '', icon: 'layers' });
-      toast('Category added!');
+      await apiFetch(endpointMap[type], {
+        method: isNew ? 'POST' : 'PUT',
+        body: JSON.stringify(data)
+      });
+      toast(`${isNew ? 'Added' : 'Updated'} successfully!`);
+      setEditor(null);
       loadAll();
       onRefreshPublic();
     } catch (err) { fail(err.message); }
   };
 
-  const saveCategory = async (c) => {
-    try { await apiFetch('/api/admin/categories', { method: 'PUT', body: JSON.stringify(c) }); toast(`Saved ${c.name}`); loadAll(); onRefreshPublic(); }
-    catch (err) { fail(err.message); }
-  };
-
-  const deleteCategory = async (id) => {
-    try { await apiFetch(`/api/admin/categories?id=${id}`, { method: 'DELETE' }); toast('Category deleted'); loadAll(); onRefreshPublic(); }
-    catch (err) { fail(err.message); }
-  };
-
-  const addTechnician = async (e) => {
-    e.preventDefault();
+  const deleteRow = async (endpoint, id, label) => {
     try {
-      await apiFetch('/api/admin/technicians', { method: 'POST', body: JSON.stringify(newTech) });
-      setNewTech({ name: '', specialty: '', category_slug: 'all', assigned_areas: 'All Dubai', availability_status: 'available', image_url: '', phone: '', experience: '' });
-      toast('Technician added!');
+      await apiFetch(`${endpoint}?id=${id}`, { method: 'DELETE' });
+      toast(`${label} deleted`);
       loadAll();
       onRefreshPublic();
     } catch (err) { fail(err.message); }
-  };
-
-  const saveTechnician = async (t) => {
-    try { await apiFetch('/api/admin/technicians', { method: 'PUT', body: JSON.stringify(t) }); toast(`Saved ${t.name}`); loadAll(); onRefreshPublic(); }
-    catch (err) { fail(err.message); }
-  };
-
-  const deleteTechnician = async (id) => {
-    try { await apiFetch(`/api/admin/technicians?id=${id}`, { method: 'DELETE' }); toast('Technician removed'); loadAll(); onRefreshPublic(); }
-    catch (err) { fail(err.message); }
-  };
-
-  const addService = async (e) => {
-    e.preventDefault();
-    try {
-      await apiFetch('/api/admin/services', { method: 'POST', body: JSON.stringify(newService) });
-      setNewService({ name: '', page_title: '', category_slug: categories[0]?.slug || 'cooling-mep', price_note: 'Confirm with Hassan', short_desc: '', keywords: '', image_url: '', icon: 'wrench', featured: false });
-      toast('New service added!');
-      loadAll();
-      onRefreshPublic();
-    } catch (err) { fail(err.message); }
-  };
-
-  const saveService = async (s) => {
-    try { await apiFetch('/api/admin/services', { method: 'PUT', body: JSON.stringify(s) }); toast(`Saved ${s.name}`); loadAll(); onRefreshPublic(); }
-    catch (err) { fail(err.message); }
-  };
-
-  const deleteService = async (id) => {
-    try { await apiFetch(`/api/admin/services?id=${id}`, { method: 'DELETE' }); toast('Service deleted'); loadAll(); onRefreshPublic(); }
-    catch (err) { fail(err.message); }
   };
 
   const saveSettings = async (e) => {
     e.preventDefault();
-    try { await apiFetch('/api/admin/settings', { method: 'PUT', body: JSON.stringify(settings) }); toast('Contact & social settings saved live!'); onRefreshPublic(); }
-    catch (err) { fail(err.message); }
-  };
-
-  const addArea = async (e) => {
-    e.preventDefault();
-    try { await apiFetch('/api/admin/areas', { method: 'POST', body: JSON.stringify(newArea) }); setNewArea({ name: '', note: '' }); toast('Area added'); loadAll(); onRefreshPublic(); }
-    catch (err) { fail(err.message); }
-  };
-
-  const addFaq = async (e) => {
-    e.preventDefault();
-    try { await apiFetch('/api/admin/faqs', { method: 'POST', body: JSON.stringify(newFaq) }); setNewFaq({ question: '', answer: '' }); toast('FAQ added'); loadAll(); onRefreshPublic(); }
-    catch (err) { fail(err.message); }
+    try {
+      await apiFetch('/api/admin/settings', { method: 'PUT', body: JSON.stringify(settings) });
+      toast('Settings & logo saved live!');
+      onRefreshPublic();
+    } catch (err) { fail(err.message); }
   };
 
   const exportCsv = () => {
-    if (!bookings.length) return;
-    const cols = ['ref_code', 'booking_type', 'name', 'phone', 'alt_phone', 'service', 'area', 'location_url', 'preferred_date', 'status', 'issue'];
+    if (!filteredBookings.length) return;
+    const cols = ['preferred_date', 'ref_code', 'name', 'phone', 'alt_phone', 'service', 'area', 'address', 'location_url', 'status', 'issue'];
     const csv = [cols.join(',')].concat(
-      bookings.map((b) => cols.map((c) => `"${String(b[c] || '').replace(/"/g, '""')}"`).join(','))
+      filteredBookings.map((b) => cols.map((c) => `"${String(b[c] || '').replace(/"/g, '""')}"`).join(','))
     ).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -349,55 +321,45 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
 
   if (!auth.user) {
     return (
-      <section className="min-h-screen px-4 bg-gradient-to-br from-[#071326] via-[#0C1B33] to-[#0F294A] flex items-center justify-center">
-        <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-2xl p-8">
-          <div className="w-12 h-12 rounded-2xl bg-[#0C1B33] text-sky-300 flex items-center justify-center mb-5 shadow-md">
+      <section className="min-h-screen px-4 bg-[#0C1B33] flex items-center justify-center">
+        <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 shadow-2xl p-8">
+          <div className="w-11 h-11 rounded-xl bg-[#0C1B33] text-sky-300 flex items-center justify-center mb-4">
             <ShieldCheck className="w-6 h-6" />
           </div>
-          <h1 className="font-display font-extrabold text-2xl text-[#0C1B33]">ZH Admin Panel</h1>
-          <p className="mt-1.5 text-xs text-slate-500">Protected by PBKDF2-SHA256, HMAC HttpOnly session & D1 rate limiting.</p>
-          <form onSubmit={doLogin} className="mt-6 space-y-3.5">
-            <input required type="email" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} placeholder="Admin email" className="input-3d w-full h-12 px-4 rounded-xl text-sm" />
-            <input required type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} placeholder="Password (ADMIN_PASSWORD secret)" className="input-3d w-full h-12 px-4 rounded-xl text-sm" />
+          <h1 className="font-display font-bold text-2xl text-[#0C1B33]">ZH Admin Login</h1>
+          <form onSubmit={doLogin} className="mt-6 space-y-4">
+            <input required type="email" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} placeholder="Admin email" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+            <input required type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} placeholder="Password (ADMIN_PASSWORD)" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
             {loginErr && <div className="text-xs font-semibold text-red-600">{loginErr}</div>}
             {loginCooldown > 0 && <div className="text-xs font-bold text-amber-700">Locked — retry in {loginCooldown}s</div>}
-            <button disabled={loginCooldown > 0} type="submit" className="btn-primary-3d w-full h-12 rounded-xl font-bold text-sm disabled:opacity-60 cursor-pointer">Sign In</button>
+            <button disabled={loginCooldown > 0} type="submit" className="w-full h-11 rounded-lg bg-[#0C1B33] hover:bg-sky-700 text-white font-bold text-sm cursor-pointer">Sign In</button>
           </form>
-          <button type="button" onClick={() => navigate('/')} className="block w-full text-center mt-5 text-xs font-semibold text-slate-500 hover:text-[#0C1B33]">← Back to Website</button>
+          <button type="button" onClick={() => navigate('/')} className="block w-full text-center mt-4 text-xs font-semibold text-slate-500 hover:text-[#0C1B33]">← Back to Website</button>
         </div>
       </section>
     );
   }
 
-  const filtered = bookings.filter((b) =>
-    `${b.ref_code} ${b.booking_type} ${b.name} ${b.phone} ${b.alt_phone} ${b.service} ${b.area} ${b.issue}`.toLowerCase().includes(search.toLowerCase())
-  );
-
   const activeNav = SIDEBAR_ITEMS.find((i) => i.id === tab) || SIDEBAR_ITEMS[0];
   const rankedModalTechs = waModal ? getRankedTechsForBooking(waModal) : [];
+  const waHref = waModal ? buildWaLink(waModal.phone, waCustomText) : '#';
 
   const renderSidebarNav = (compact = false) => (
     <nav className="flex-1 py-4 px-2.5 space-y-1 overflow-y-auto">
       {SIDEBAR_ITEMS.map(({ id, label, icon: Icon }) => {
         const active = tab === id;
-        const badge = id === 'bookings' ? stats.byStatus?.new || 0 : id === 'technicians' ? activeTechs.length : id === 'categories' ? categories.length : null;
         return (
           <button
             key={id}
             type="button"
             title={compact ? label : undefined}
             onClick={() => { setTab(id); setMobileDrawer(false); }}
-            className={`group w-full flex items-center gap-3 px-3 h-11 rounded-xl text-sm font-semibold transition-all duration-150 micro-press focus-ring cursor-pointer ${
-              active ? 'bg-sky-500 text-white shadow-md shadow-sky-900/30' : 'text-slate-300 hover:bg-white/10 hover:text-white'
+            className={`w-full flex items-center gap-3 px-3 h-10 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+              active ? 'bg-sky-500 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'
             } ${compact ? 'justify-center px-0' : ''}`}
           >
             <Icon className="w-4 h-4 shrink-0" />
-            {!compact && <span className="flex-1 text-left truncate">{label}</span>}
-            {!compact && badge !== null && badge > 0 && (
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                active ? 'bg-white text-sky-700' : id === 'bookings' ? 'bg-amber-400 text-[#0C1B33]' : 'bg-white/15 text-slate-200'
-              }`}>{badge}</span>
-            )}
+            {!compact && <span className="truncate">{label}</span>}
           </button>
         );
       })}
@@ -406,25 +368,20 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
 
   return (
     <div className="min-h-screen flex bg-[#F1F5F9]">
-      {/* DESKTOP WORDPRESS-STYLE LEFT SIDEBAR */}
-      <aside className={`hidden md:flex flex-col shrink-0 bg-[#0C1B33] text-white border-r border-slate-800 transition-all duration-250 sticky top-0 h-screen ${sidebarOpen ? 'w-60' : 'w-[70px]'}`}>
+      {/* WORDPRESS-STYLE LEFT SIDEBAR */}
+      <aside className={`hidden md:flex flex-col shrink-0 bg-[#0C1B33] text-white sticky top-0 h-screen transition-all ${sidebarOpen ? 'w-56' : 'w-[66px]'}`}>
         <div className={`h-16 px-4 flex items-center border-b border-white/10 ${sidebarOpen ? 'justify-between' : 'justify-center'}`}>
-          {sidebarOpen && (
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-sky-500 text-white font-display font-extrabold text-xs flex items-center justify-center shrink-0">ZH</div>
-              <span className="font-display font-bold text-sm truncate">Admin Panel</span>
-            </div>
-          )}
-          <button type="button" onClick={() => setSidebarOpen((v) => !v)} className="w-8 h-8 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center micro-press cursor-pointer">
+          {sidebarOpen && <span className="font-display font-bold text-sm">ZH Admin</span>}
+          <button type="button" onClick={() => setSidebarOpen((v) => !v)} className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center cursor-pointer">
             {sidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
           </button>
         </div>
         {renderSidebarNav(!sidebarOpen)}
         <div className="p-2.5 border-t border-white/10 space-y-1">
-          <button type="button" onClick={() => navigate('/')} className={`w-full flex items-center gap-3 px-3 h-10 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white micro-press cursor-pointer ${!sidebarOpen ? 'justify-center px-0' : ''}`}>
-            <ExternalLink className="w-4 h-4 shrink-0" />{sidebarOpen && <span>View Live Site</span>}
+          <button type="button" onClick={() => navigate('/')} className={`w-full flex items-center gap-3 px-3 h-9 rounded-lg text-xs font-semibold text-slate-300 hover:bg-white/10 cursor-pointer ${!sidebarOpen ? 'justify-center px-0' : ''}`}>
+            <ExternalLink className="w-4 h-4 shrink-0" />{sidebarOpen && <span>Live Site</span>}
           </button>
-          <button type="button" onClick={doLogout} className={`w-full flex items-center gap-3 px-3 h-10 rounded-xl text-xs font-semibold text-rose-300 hover:bg-rose-500/20 micro-press cursor-pointer ${!sidebarOpen ? 'justify-center px-0' : ''}`}>
+          <button type="button" onClick={doLogout} className={`w-full flex items-center gap-3 px-3 h-9 rounded-lg text-xs font-semibold text-rose-300 hover:bg-rose-500/20 cursor-pointer ${!sidebarOpen ? 'justify-center px-0' : ''}`}>
             <LogOut className="w-4 h-4 shrink-0" />{sidebarOpen && <span>Logout</span>}
           </button>
         </div>
@@ -434,125 +391,115 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
       {mobileDrawer && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div className="fixed inset-0 bg-black/50" onClick={() => setMobileDrawer(false)} />
-          <aside className="relative w-64 max-w-[82vw] bg-[#0C1B33] text-white flex flex-col h-full shadow-2xl z-10">
+          <aside className="relative w-64 max-w-[82vw] bg-[#0C1B33] text-white flex flex-col h-full z-10">
             <div className="h-16 px-4 flex items-center justify-between border-b border-white/10">
-              <span className="font-display font-bold text-sm">ZH Admin Panel</span>
+              <span className="font-display font-bold text-sm">ZH Admin</span>
               <button type="button" onClick={() => setMobileDrawer(false)} className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center"><X className="w-4 h-4" /></button>
             </div>
             {renderSidebarNav(false)}
-            <div className="p-3 border-t border-white/10 space-y-1">
-              <button type="button" onClick={() => { setMobileDrawer(false); navigate('/'); }} className="w-full flex items-center gap-3 px-3 h-10 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/10"><ExternalLink className="w-4 h-4" /> View Live Site</button>
-              <button type="button" onClick={doLogout} className="w-full flex items-center gap-3 px-3 h-10 rounded-xl text-xs font-semibold text-rose-300 hover:bg-rose-500/20"><LogOut className="w-4 h-4" /> Logout</button>
-            </div>
           </aside>
         </div>
       )}
 
-      {/* MAIN WORKSPACE */}
+      {/* MAIN CONTENT */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <button type="button" onClick={() => setMobileDrawer(true)} className="md:hidden w-9 h-9 rounded-xl bg-slate-100 text-[#0C1B33] flex items-center justify-center micro-press"><Menu className="w-5 h-5" /></button>
-            <div className="min-w-0">
-              <h1 className="font-display font-extrabold text-lg sm:text-xl text-[#0C1B33] truncate">{activeNav.label}</h1>
-              <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="font-semibold text-emerald-700">Live Sync</span>
-                <span className="hidden sm:inline">· v{liveVersion || 1}{lastSynced ? ` (${lastSynced})` : ''}</span>
-              </div>
+        <header className="sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => setMobileDrawer(true)} className="md:hidden w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center"><Menu className="w-5 h-5" /></button>
+            <div>
+              <h1 className="font-display font-bold text-lg text-[#0C1B33]">{activeNav.label}</h1>
+              <p className="text-[11px] text-slate-500">Live Sync v{liveVersion || 1}{lastSynced ? ` · ${lastSynced}` : ''}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button type="button" onClick={loadAll} className="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#0C1B33] inline-flex items-center gap-1.5 micro-press cursor-pointer"><RefreshCw className="w-3.5 h-3.5" /><span className="hidden sm:inline">Refresh</span></button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={loadAll} className="h-9 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#0C1B33] inline-flex items-center gap-1.5 cursor-pointer">
+              <RefreshCw className="w-3.5 h-3.5" /><span className="hidden sm:inline">Refresh</span>
+            </button>
             {tab === 'bookings' && (
-              <button type="button" onClick={exportCsv} className="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#0C1B33] inline-flex items-center gap-1.5 micro-press cursor-pointer"><Download className="w-3.5 h-3.5" /><span className="hidden sm:inline">CSV</span></button>
+              <button type="button" onClick={exportCsv} className="h-9 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#0C1B33] inline-flex items-center gap-1.5 cursor-pointer">
+                <Download className="w-3.5 h-3.5" /><span className="hidden sm:inline">CSV</span>
+              </button>
             )}
           </div>
         </header>
 
         <main className="p-4 sm:p-6 lg:p-8 flex-1 max-w-7xl w-full mx-auto">
-          {msg && <div className="mb-5 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center gap-2 animate-fadeInUp"><CheckCircle2 className="w-4 h-4 shrink-0" /><span>{msg}</span></div>}
-          {errMsg && <div className="mb-5 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-semibold animate-fadeInUp">{errMsg}</div>}
+          {msg && <div className="mb-4 px-4 py-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold flex items-center gap-2"><CheckCircle2 className="w-4 h-4" />{msg}</div>}
+          {errMsg && <div className="mb-4 px-4 py-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm font-semibold">{errMsg}</div>}
 
-          {/* TAB: BOOKINGS */}
+          {/* TAB: BOOKINGS — FLAT, CLEAN, DATE-FILTERABLE TABLE */}
           {tab === 'bookings' && (
-            <div className="space-y-5">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-                {[
-                  ['Total Bookings', stats.total, 'border-slate-200'],
-                  ['New', stats.byStatus?.new || 0, 'border-amber-300 bg-amber-50/40'],
-                  ['Confirmed', stats.byStatus?.confirmed || 0, 'border-sky-300 bg-sky-50/40'],
-                  ['Completed', stats.byStatus?.completed || 0, 'border-emerald-300 bg-emerald-50/40']
-                ].map(([lbl, val, cls]) => (
-                  <div key={lbl} className={`bg-white rounded-2xl border p-4 shadow-sm ${cls}`}>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{lbl}</div>
-                    <div className="font-display font-extrabold text-2xl sm:text-3xl text-[#0C1B33] mt-1">{val}</div>
-                  </div>
-                ))}
+            <div className="space-y-4">
+              <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search client, phone, service, area..."
+                  className="w-full md:max-w-sm h-10 px-3.5 rounded-lg border border-slate-300 text-sm"
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={dateFilterMode}
+                    onChange={(e) => setDateFilterMode(e.target.value)}
+                    className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-xs font-bold text-[#0C1B33]"
+                  >
+                    <option value="all">All Dates</option>
+                    <option value="today">Today</option>
+                    <option value="yesterday">Yesterday</option>
+                    <option value="week">Last 7 Days</option>
+                    <option value="custom">Pick Date...</option>
+                  </select>
+                  {dateFilterMode === 'custom' && (
+                    <input
+                      type="date"
+                      value={customDate}
+                      onChange={(e) => setCustomDate(e.target.value)}
+                      className="h-10 px-3 rounded-lg border border-slate-300 text-xs font-semibold"
+                    />
+                  )}
+                  <span className="text-xs font-bold text-slate-500 pl-2">{filteredBookings.length} Bookings</span>
+                </div>
               </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-                <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, phone, area, service, type, or ref..." className="input-3d w-full sm:max-w-sm h-10 px-3.5 rounded-xl text-sm" />
-                  <span className="text-xs font-semibold text-slate-500">{filtered.length} shown</span>
-                </div>
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-[#0C1B33] text-white text-[11px] uppercase tracking-wider">
-                      <tr>
-                        <th className="px-4 py-3">Ref / Type</th>
-                        <th className="px-4 py-3">Client</th>
-                        <th className="px-4 py-3">Service / Area</th>
-                        <th className="px-4 py-3">Live Location</th>
-                        <th className="px-4 py-3">Date</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3 text-right">Actions</th>
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-[#0C1B33] text-white text-xs uppercase tracking-wider">
+                        <th className="px-5 py-3.5 font-bold">Date</th>
+                        <th className="px-5 py-3.5 font-bold">Client Name</th>
+                        <th className="px-5 py-3.5 font-bold">Phone</th>
+                        <th className="px-5 py-3.5 font-bold">Service</th>
+                        <th className="px-5 py-3.5 font-bold">Area</th>
+                        <th className="px-5 py-3.5 font-bold text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {filtered.map((b) => (
-                        <tr key={b.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="px-4 py-3.5 whitespace-nowrap">
-                            <div className="font-mono text-xs font-bold text-[#0C1B33]">{b.ref_code}</div>
-                            <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                              b.booking_type === 'amc' ? 'bg-purple-100 text-purple-800' : b.booking_type === 'site_visit' ? 'bg-cyan-100 text-cyan-800' : 'bg-slate-100 text-slate-600'
-                            }`}>{b.booking_type === 'amc' ? 'AMC Plan' : b.booking_type === 'site_visit' ? 'Site Visit' : 'Service'}</span>
-                          </td>
-                          <td className="px-4 py-3.5">
-                            <div className="font-semibold text-[#0C1B33]">{b.name}</div>
-                            <div className="text-xs text-slate-500">{b.phone}</div>
-                            {b.alt_phone && <div className="text-[11px] text-emerald-700 font-medium">WA: {b.alt_phone}</div>}
-                          </td>
-                          <td className="px-4 py-3.5">
-                            <div className="font-medium text-slate-800">{b.service}</div>
-                            <div className="text-xs text-slate-500">{b.area}</div>
-                          </td>
-                          <td className="px-4 py-3.5 text-xs whitespace-nowrap">
-                            {b.location_url ? (
-                              <a href={b.location_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold border border-sky-200">
-                                <MapPin className="w-3.5 h-3.5" /> Open Map
-                              </a>
-                            ) : <span className="text-slate-400">Manual area</span>}
-                          </td>
-                          <td className="px-4 py-3.5 text-xs text-slate-600 whitespace-nowrap">{b.preferred_date}</td>
-                          <td className="px-4 py-3.5">
-                            <select value={b.status} onChange={(e) => updateStatus(b, e.target.value)} className={`h-8 px-2.5 rounded-lg border text-xs font-bold cursor-pointer ${STATUS_BADGE[b.status] || 'border-slate-300'}`}>
-                              {['new', 'confirmed', 'assigned', 'completed', 'cancelled'].map((st) => <option key={st} value={st}>{st}</option>)}
-                            </select>
-                          </td>
-                          <td className="px-4 py-3.5">
+                    <tbody className="divide-y divide-slate-200 text-sm">
+                      {filteredBookings.map((b) => (
+                        <tr key={b.id} className="hover:bg-slate-50">
+                          <td className="px-5 py-4 font-bold text-[#0C1B33] whitespace-nowrap">{b.preferred_date}</td>
+                          <td className="px-5 py-4 font-semibold text-[#0C1B33]">{b.name}</td>
+                          <td className="px-5 py-4 font-medium text-slate-700 whitespace-nowrap">{b.phone}</td>
+                          <td className="px-5 py-4 font-medium text-slate-800">{b.service}</td>
+                          <td className="px-5 py-4 text-slate-600">{b.area}</td>
+                          <td className="px-5 py-4">
                             <div className="flex items-center justify-end gap-2">
-                              <button type="button" onClick={() => openWaModal(b)} className="h-8 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-xs font-bold inline-flex items-center gap-1 transition-all micro-press cursor-pointer">
-                                <MessageCircle className="w-3.5 h-3.5" /><span className="hidden lg:inline">Dispatch</span>
+                              <button type="button" onClick={() => setViewBooking(b)} className="h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[#0C1B33] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                                <Eye className="w-3.5 h-3.5" /> View
                               </button>
-                              <button type="button" onClick={() => deleteBooking(b.id)} className="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 flex items-center justify-center transition-all micro-press cursor-pointer">
+                              <button type="button" onClick={() => openWaModal(b)} className="h-9 px-3 rounded-lg bg-[#25D366] hover:bg-[#20BD5A] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                                <MessageCircle className="w-3.5 h-3.5" /> Dispatch
+                              </button>
+                              <button type="button" onClick={() => deleteRow('/api/admin/bookings', b.id, 'Booking')} className="h-9 w-9 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center cursor-pointer">
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           </td>
                         </tr>
                       ))}
-                      {!filtered.length && <tr><td colSpan={7} className="px-4 py-12 text-center text-slate-500 text-sm">No bookings found.</td></tr>}
+                      {!filteredBookings.length && (
+                        <tr><td colSpan={6} className="px-5 py-12 text-center text-sm text-slate-500">No bookings match your filter.</td></tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -562,167 +509,164 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
 
           {/* TAB: CATEGORIES */}
           {tab === 'categories' && (
-            <div className="space-y-5">
-              <div className="bg-sky-50 border border-sky-200 rounded-2xl p-4 text-xs text-sky-900">
-                <strong>Media Note:</strong> Category, Service, and Technician image URL fields are <strong>Cloudinary / R2 ready</strong> — paste any direct image URL now, or connect Cloudinary upload presets later. <strong>Hidden Keywords</strong> power the fuzzy search bar on the homepage (never shown publicly).
+            <div className="space-y-4">
+              <div className="flex justify-end">
+                <button type="button" onClick={() => setEditor({ type: 'category', isNew: true, data: { name: '', short_desc: '', keywords: '', image_url: '', icon: 'layers' } })} className="h-10 px-4 rounded-lg bg-[#0C1B33] hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                  <Plus className="w-4 h-4" /> Add New Category
+                </button>
               </div>
-
-              <form onSubmit={addCategory} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Add New Category</div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <input required value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} placeholder="Category name *" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                  <input value={newCat.short_desc} onChange={(e) => setNewCat({ ...newCat, short_desc: e.target.value })} placeholder="Short description" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                  <input value={newCat.keywords} onChange={(e) => setNewCat({ ...newCat, keywords: e.target.value })} placeholder="Hidden keywords (comma-separated)" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                  <input value={newCat.image_url} onChange={(e) => setNewCat({ ...newCat, image_url: e.target.value })} placeholder="Image URL (Cloudinary / R2 ready)" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                </div>
-                <button type="submit" className="btn-primary-3d h-10 px-5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"><Plus className="w-4 h-4" /> Add Category</button>
-              </form>
-
-              <div className="space-y-3">
-                {categories.map((c) => (
-                  <div key={c.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-                      <input value={c.name || ''} onChange={(e) => setCategories(categories.map((x) => x.id === c.id ? { ...x, name: e.target.value } : x))} placeholder="Name" className="input-3d h-10 px-3 rounded-xl text-sm font-semibold" />
-                      <input value={c.short_desc || ''} onChange={(e) => setCategories(categories.map((x) => x.id === c.id ? { ...x, short_desc: e.target.value } : x))} placeholder="Description" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                      <input value={c.keywords || ''} onChange={(e) => setCategories(categories.map((x) => x.id === c.id ? { ...x, keywords: e.target.value } : x))} placeholder="Hidden search keywords" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                      <input value={c.image_url || ''} onChange={(e) => setCategories(categories.map((x) => x.id === c.id ? { ...x, image_url: e.target.value } : x))} placeholder="Image URL (Cloudinary/R2)" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] text-slate-400">slug: {c.slug}</span>
-                      <div className="flex items-center gap-2">
-                        <button type="button" onClick={() => saveCategory(c)} className="btn-primary-3d px-4 h-9 rounded-lg text-xs font-bold cursor-pointer">Save</button>
-                        <button type="button" onClick={() => deleteCategory(c.id)} className="w-9 h-9 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white flex items-center justify-center micro-press cursor-pointer"><Trash2 className="w-4 h-4" /></button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#0C1B33] text-white text-xs uppercase">
+                      <th className="px-5 py-3.5">Image</th>
+                      <th className="px-5 py-3.5">Name</th>
+                      <th className="px-5 py-3.5">Description</th>
+                      <th className="px-5 py-3.5">Hidden Keywords</th>
+                      <th className="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-sm">
+                    {categories.map((c) => (
+                      <tr key={c.id} className="hover:bg-slate-50">
+                        <td className="px-5 py-3">{c.image_url ? <img src={c.image_url} alt="" className="w-12 h-9 rounded object-cover border" /> : <span className="text-xs text-slate-400">—</span>}</td>
+                        <td className="px-5 py-3 font-bold text-[#0C1B33]">{c.name}</td>
+                        <td className="px-5 py-3 text-xs text-slate-600 max-w-xs">{c.short_desc}</td>
+                        <td className="px-5 py-3 text-xs text-slate-500 max-w-xs truncate">{c.keywords || '—'}</td>
+                        <td className="px-5 py-3">
+                          <div className="flex justify-end gap-2">
+                            <button type="button" onClick={() => setEditor({ type: 'category', isNew: false, data: { ...c } })} className="h-8 px-3 rounded-lg border border-slate-300 text-xs font-bold text-[#0C1B33] hover:bg-slate-100 inline-flex items-center gap-1 cursor-pointer"><Pencil className="w-3.5 h-3.5" /> Edit</button>
+                            <button type="button" onClick={() => deleteRow('/api/admin/categories', c.id, 'Category')} className="h-8 w-8 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
 
           {/* TAB: SERVICES */}
           {tab === 'services' && (
-            <div className="space-y-5">
-              <form onSubmit={addService} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Add New Service (Auto-creates /service/&lt;slug&gt;)</div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  <input required value={newService.name} onChange={(e) => setNewService({ ...newService, name: e.target.value })} placeholder="Service name *" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                  <select value={newService.category_slug} onChange={(e) => setNewService({ ...newService, category_slug: e.target.value })} className="input-3d h-10 px-3 rounded-xl text-sm font-semibold">
-                    {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-                  </select>
-                  <input value={newService.price_note} onChange={(e) => setNewService({ ...newService, price_note: e.target.value })} placeholder="Starting price note" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                  <input value={newService.short_desc} onChange={(e) => setNewService({ ...newService, short_desc: e.target.value })} placeholder="Short description" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                  <input value={newService.keywords} onChange={(e) => setNewService({ ...newService, keywords: e.target.value })} placeholder="Hidden keywords (comma-separated)" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                  <input value={newService.image_url} onChange={(e) => setNewService({ ...newService, image_url: e.target.value })} placeholder="Image URL (Cloudinary / R2 ready)" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                </div>
-                <div className="flex items-center justify-between gap-3 pt-1">
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-                    <input type="checkbox" checked={newService.featured} onChange={(e) => setNewService({ ...newService, featured: e.target.checked })} className="accent-sky-600" />
-                    Show in Featured Marquee
-                  </label>
-                  <button type="submit" className="btn-primary-3d h-10 px-5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"><Plus className="w-4 h-4" /> Add Service</button>
-                </div>
-              </form>
-
-              <div className="space-y-3">
-                {services.map((s) => (
-                  <div key={s.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                      <input value={s.name || ''} onChange={(e) => setServices(services.map((x) => x.id === s.id ? { ...x, name: e.target.value } : x))} placeholder="Service name" className="input-3d h-10 px-3 rounded-xl text-sm font-semibold" />
-                      <select value={s.category_slug || 'cooling-mep'} onChange={(e) => setServices(services.map((x) => x.id === s.id ? { ...x, category_slug: e.target.value } : x))} className="input-3d h-10 px-3 rounded-xl text-sm font-semibold">
-                        {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-                      </select>
-                      <input value={s.price_note || ''} onChange={(e) => setServices(services.map((x) => x.id === s.id ? { ...x, price_note: e.target.value } : x))} placeholder="Price note" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                      <input value={s.short_desc || ''} onChange={(e) => setServices(services.map((x) => x.id === s.id ? { ...x, short_desc: e.target.value } : x))} placeholder="Short description" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                      <input value={s.keywords || ''} onChange={(e) => setServices(services.map((x) => x.id === s.id ? { ...x, keywords: e.target.value } : x))} placeholder="Hidden search keywords (not shown on site)" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                      <div className="flex items-center gap-2">
-                        {s.image_url ? <img src={s.image_url} alt="" className="w-10 h-10 rounded-lg object-cover border shrink-0" /> : <div className="w-10 h-10 rounded-lg bg-slate-100 text-slate-400 flex items-center justify-center shrink-0"><ImageIcon className="w-4 h-4" /></div>}
-                        <input value={s.image_url || ''} onChange={(e) => setServices(services.map((x) => x.id === s.id ? { ...x, image_url: e.target.value } : x))} placeholder="Image URL (Cloudinary / R2)" className="input-3d flex-1 h-10 px-3 rounded-xl text-xs" />
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                      <div className="flex items-center gap-4 text-xs font-semibold text-slate-600">
-                        <span className="font-mono text-slate-400">/service/{s.slug}</span>
-                        <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                          <input type="checkbox" checked={Boolean(s.featured)} onChange={(e) => setServices(services.map((x) => x.id === s.id ? { ...x, featured: e.target.checked ? 1 : 0 } : x))} className="accent-sky-600" />
-                          <Star className="w-3.5 h-3.5 text-amber-500" /> Featured
-                        </label>
-                        <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                          <input type="checkbox" checked={s.is_active !== 0} onChange={(e) => setServices(services.map((x) => x.id === s.id ? { ...x, is_active: e.target.checked ? 1 : 0 } : x))} className="accent-emerald-600" />
-                          Active
-                        </label>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button type="button" onClick={() => saveService(s)} className="btn-primary-3d px-4 h-9 rounded-lg text-xs font-bold cursor-pointer">Save</button>
-                        <button type="button" onClick={() => deleteService(s.id)} className="w-9 h-9 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white flex items-center justify-center micro-press cursor-pointer"><Trash2 className="w-4 h-4" /></button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+            <div className="space-y-4">
+              <div className="flex justify-end">
+                <button type="button" onClick={() => setEditor({ type: 'service', isNew: true, data: { name: '', page_title: '', category_slug: categories[0]?.slug || 'cooling-mep', price_note: 'Confirm with Hassan', short_desc: '', keywords: '', image_url: '', icon: 'wrench', featured: 0, is_active: 1 } })} className="h-10 px-4 rounded-lg bg-[#0C1B33] hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                  <Plus className="w-4 h-4" /> Add New Service
+                </button>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#0C1B33] text-white text-xs uppercase">
+                      <th className="px-5 py-3.5">Image</th>
+                      <th className="px-5 py-3.5">Service</th>
+                      <th className="px-5 py-3.5">Category</th>
+                      <th className="px-5 py-3.5">Price Note</th>
+                      <th className="px-5 py-3.5">Featured</th>
+                      <th className="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-sm">
+                    {services.map((s) => (
+                      <tr key={s.id} className="hover:bg-slate-50">
+                        <td className="px-5 py-3">{s.image_url ? <img src={s.image_url} alt="" className="w-12 h-9 rounded object-cover border" /> : <span className="text-xs text-slate-400">—</span>}</td>
+                        <td className="px-5 py-3 font-bold text-[#0C1B33]">{s.name}</td>
+                        <td className="px-5 py-3 text-xs font-semibold text-slate-700">{catMap[s.category_slug] || s.category_slug}</td>
+                        <td className="px-5 py-3 text-xs text-slate-600">{s.price_note}</td>
+                        <td className="px-5 py-3 text-xs font-bold">{s.featured ? 'Yes' : 'No'}</td>
+                        <td className="px-5 py-3">
+                          <div className="flex justify-end gap-2">
+                            <button type="button" onClick={() => setEditor({ type: 'service', isNew: false, data: { ...s } })} className="h-8 px-3 rounded-lg border border-slate-300 text-xs font-bold text-[#0C1B33] hover:bg-slate-100 inline-flex items-center gap-1 cursor-pointer"><Pencil className="w-3.5 h-3.5" /> Edit</button>
+                            <button type="button" onClick={() => deleteRow('/api/admin/services', s.id, 'Service')} className="h-8 w-8 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
 
           {/* TAB: TECHNICIANS */}
           {tab === 'technicians' && (
-            <div className="space-y-5">
-              <form onSubmit={addTechnician} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">Add Technician (Category-Wise + Area Routing + Cloudinary Photo Ready)</div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <input required value={newTech.name} onChange={(e) => setNewTech({ ...newTech, name: e.target.value })} placeholder="Full name *" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                  <input required value={newTech.specialty} onChange={(e) => setNewTech({ ...newTech, specialty: e.target.value })} placeholder="Specialty title *" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                  <select value={newTech.category_slug} onChange={(e) => setNewTech({ ...newTech, category_slug: e.target.value })} className="input-3d h-10 px-3 rounded-xl text-sm font-semibold">
-                    <option value="all">★ All-Rounder (All Categories)</option>
-                    {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-                  </select>
-                  <input value={newTech.assigned_areas} onChange={(e) => setNewTech({ ...newTech, assigned_areas: e.target.value })} placeholder="Areas (e.g. Marina, JLT or All Dubai)" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                  <input value={newTech.phone} onChange={(e) => setNewTech({ ...newTech, phone: e.target.value })} placeholder="Phone (+971 50 ...)" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                  <input value={newTech.experience} onChange={(e) => setNewTech({ ...newTech, experience: e.target.value })} placeholder="Experience (e.g. 8 yrs)" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                  <select value={newTech.availability_status} onChange={(e) => setNewTech({ ...newTech, availability_status: e.target.value })} className="input-3d h-10 px-3 rounded-xl text-sm font-semibold">
-                    <option value="available">Available</option>
-                    <option value="busy">Busy</option>
-                    <option value="off_duty">Off Duty</option>
-                  </select>
-                  <input value={newTech.image_url} onChange={(e) => setNewTech({ ...newTech, image_url: e.target.value })} placeholder="Photo URL (Cloudinary / R2 ready)" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                </div>
-                <button type="submit" className="btn-primary-3d h-10 px-5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"><Plus className="w-4 h-4" /> Add Technician</button>
-              </form>
+            <div className="space-y-4">
+              <div className="flex justify-end">
+                <button type="button" onClick={() => setEditor({ type: 'technician', isNew: true, data: { name: '', specialty: '', category_slug: 'all', assigned_areas: 'All Dubai', availability_status: 'available', image_url: '', phone: '', experience: '', is_active: 1 } })} className="h-10 px-4 rounded-lg bg-[#0C1B33] hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                  <Plus className="w-4 h-4" /> Add New Technician
+                </button>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#0C1B33] text-white text-xs uppercase">
+                      <th className="px-5 py-3.5">Photo</th>
+                      <th className="px-5 py-3.5">Name</th>
+                      <th className="px-5 py-3.5">Category</th>
+                      <th className="px-5 py-3.5">Assigned Areas</th>
+                      <th className="px-5 py-3.5">Status</th>
+                      <th className="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-sm">
+                    {technicians.map((t) => (
+                      <tr key={t.id} className="hover:bg-slate-50">
+                        <td className="px-5 py-3">{t.image_url ? <img src={t.image_url} alt="" className="w-10 h-10 rounded-full object-cover border" /> : <span className="text-xs text-slate-400">—</span>}</td>
+                        <td className="px-5 py-3"><div className="font-bold text-[#0C1B33]">{t.name}</div><div className="text-xs text-slate-500">{t.specialty}</div></td>
+                        <td className="px-5 py-3 text-xs font-semibold text-slate-700">{t.category_slug === 'all' ? 'All-Rounder' : (catMap[t.category_slug] || t.category_slug)}</td>
+                        <td className="px-5 py-3 text-xs text-slate-600">{t.assigned_areas}</td>
+                        <td className="px-5 py-3 text-xs font-bold capitalize text-slate-700">{t.availability_status}</td>
+                        <td className="px-5 py-3">
+                          <div className="flex justify-end gap-2">
+                            <button type="button" onClick={() => setEditor({ type: 'technician', isNew: false, data: { ...t } })} className="h-8 px-3 rounded-lg border border-slate-300 text-xs font-bold text-[#0C1B33] hover:bg-slate-100 inline-flex items-center gap-1 cursor-pointer"><Pencil className="w-3.5 h-3.5" /> Edit</button>
+                            <button type="button" onClick={() => deleteRow('/api/admin/technicians', t.id, 'Technician')} className="h-8 w-8 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
-              <div className="space-y-3">
-                {technicians.map((t) => (
-                  <div key={t.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                      <input value={t.name || ''} onChange={(e) => setTechnicians(technicians.map((x) => x.id === t.id ? { ...x, name: e.target.value } : x))} placeholder="Name" className="input-3d h-10 px-3 rounded-xl text-sm font-semibold" />
-                      <input value={t.specialty || ''} onChange={(e) => setTechnicians(technicians.map((x) => x.id === t.id ? { ...x, specialty: e.target.value } : x))} placeholder="Specialty" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                      <select value={t.category_slug || 'all'} onChange={(e) => setTechnicians(technicians.map((x) => x.id === t.id ? { ...x, category_slug: e.target.value } : x))} className="input-3d h-10 px-3 rounded-xl text-sm font-semibold">
-                        <option value="all">★ All-Rounder (All Categories)</option>
-                        {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-                      </select>
-                      <input value={t.assigned_areas || ''} onChange={(e) => setTechnicians(technicians.map((x) => x.id === t.id ? { ...x, assigned_areas: e.target.value } : x))} placeholder="Assigned areas" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                      <input value={t.phone || ''} onChange={(e) => setTechnicians(technicians.map((x) => x.id === t.id ? { ...x, phone: e.target.value } : x))} placeholder="Phone" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                      <input value={t.experience || ''} onChange={(e) => setTechnicians(technicians.map((x) => x.id === t.id ? { ...x, experience: e.target.value } : x))} placeholder="Experience" className="input-3d h-10 px-3 rounded-xl text-sm" />
-                      <select value={t.availability_status || 'available'} onChange={(e) => setTechnicians(technicians.map((x) => x.id === t.id ? { ...x, availability_status: e.target.value } : x))} className="input-3d h-10 px-3 rounded-xl text-sm font-semibold">
-                        <option value="available">Available</option>
-                        <option value="busy">Busy</option>
-                        <option value="off_duty">Off Duty</option>
-                      </select>
-                      <div className="flex items-center gap-2">
-                        {t.image_url ? <img src={t.image_url} alt="" className="w-10 h-10 rounded-lg object-cover border shrink-0" /> : <div className="w-10 h-10 rounded-lg bg-slate-100 text-slate-400 flex items-center justify-center shrink-0"><ImageIcon className="w-4 h-4" /></div>}
-                        <input value={t.image_url || ''} onChange={(e) => setTechnicians(technicians.map((x) => x.id === t.id ? { ...x, image_url: e.target.value } : x))} placeholder="Photo URL (Cloudinary/R2)" className="input-3d flex-1 h-10 px-3 rounded-xl text-xs" />
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 pt-1">
-                      <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 cursor-pointer">
-                        <input type="checkbox" checked={t.is_active !== 0} onChange={(e) => setTechnicians(technicians.map((x) => x.id === t.id ? { ...x, is_active: e.target.checked ? 1 : 0 } : x))} className="accent-sky-600" />
-                        Active on Public Site
-                      </label>
-                      <div className="flex items-center gap-2">
-                        <button type="button" onClick={() => saveTechnician(t)} className="btn-primary-3d px-4 h-9 rounded-lg text-xs font-bold cursor-pointer">Save</button>
-                        <button type="button" onClick={() => deleteTechnician(t.id)} className="w-9 h-9 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white flex items-center justify-center micro-press cursor-pointer"><Trash2 className="w-4 h-4" /></button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+          {/* TAB: AMC PLANS */}
+          {tab === 'amc' && (
+            <div className="space-y-4">
+              <div className="flex justify-end">
+                <button type="button" onClick={() => setEditor({ type: 'amc', isNew: true, data: { name: '', subtitle: '', price_note: 'Confirm with Hassan', badge: '', features_text: '', is_popular: 0, is_active: 1 } })} className="h-10 px-4 rounded-lg bg-[#0C1B33] hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                  <Plus className="w-4 h-4" /> Add New AMC Plan
+                </button>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#0C1B33] text-white text-xs uppercase">
+                      <th className="px-5 py-3.5">Plan Name</th>
+                      <th className="px-5 py-3.5">Subtitle</th>
+                      <th className="px-5 py-3.5">Price Note</th>
+                      <th className="px-5 py-3.5">Features</th>
+                      <th className="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-sm">
+                    {amcPlans.map((p) => (
+                      <tr key={p.id} className="hover:bg-slate-50">
+                        <td className="px-5 py-3 font-bold text-[#0C1B33]">{p.name}</td>
+                        <td className="px-5 py-3 text-xs text-slate-600">{p.subtitle}</td>
+                        <td className="px-5 py-3 text-xs font-semibold text-slate-700">{p.price_note}</td>
+                        <td className="px-5 py-3 text-xs text-slate-500">{safeParseList(p.features_json).length} items</td>
+                        <td className="px-5 py-3">
+                          <div className="flex justify-end gap-2">
+                            <button type="button" onClick={() => setEditor({ type: 'amc', isNew: false, data: { ...p, features_text: safeParseList(p.features_json).join('\n') } })} className="h-8 px-3 rounded-lg border border-slate-300 text-xs font-bold text-[#0C1B33] hover:bg-slate-100 inline-flex items-center gap-1 cursor-pointer"><Pencil className="w-3.5 h-3.5" /> Edit</button>
+                            <button type="button" onClick={() => deleteRow('/api/admin/amc-plans', p.id, 'AMC Plan')} className="h-8 w-8 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
@@ -730,18 +674,34 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
           {/* TAB: AREAS */}
           {tab === 'areas' && (
             <div className="space-y-4">
-              <form onSubmit={addArea} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row gap-3">
-                <input required value={newArea.name} onChange={(e) => setNewArea({ ...newArea, name: e.target.value })} placeholder="New Dubai area name" className="input-3d h-10 px-3 rounded-xl text-sm flex-1" />
-                <input value={newArea.note} onChange={(e) => setNewArea({ ...newArea, note: e.target.value })} placeholder="Short description" className="input-3d h-10 px-3 rounded-xl text-sm flex-[2]" />
-                <button type="submit" className="btn-primary-3d px-5 h-10 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"><Plus className="w-4 h-4" />Add Area</button>
-              </form>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                {areas.map((a) => (
-                  <div key={a.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-2">
-                    <div><div className="font-bold text-sm text-[#0C1B33]">{a.name}</div><div className="text-xs font-mono text-slate-400">/area/{a.slug}</div></div>
-                    <button type="button" onClick={async () => { await apiFetch(`/api/admin/areas?id=${a.id}`, { method: 'DELETE' }); toast('Area deleted'); loadAll(); onRefreshPublic(); }} className="w-9 h-9 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white flex items-center justify-center micro-press cursor-pointer"><Trash2 className="w-4 h-4" /></button>
-                  </div>
-                ))}
+              <div className="flex justify-end">
+                <button type="button" onClick={() => setEditor({ type: 'area', isNew: true, data: { name: '', note: '' } })} className="h-10 px-4 rounded-lg bg-[#0C1B33] hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                  <Plus className="w-4 h-4" /> Add New Area
+                </button>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#0C1B33] text-white text-xs uppercase">
+                      <th className="px-5 py-3.5">Area Name</th>
+                      <th className="px-5 py-3.5">URL Slug</th>
+                      <th className="px-5 py-3.5">Description</th>
+                      <th className="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-sm">
+                    {areas.map((a) => (
+                      <tr key={a.id} className="hover:bg-slate-50">
+                        <td className="px-5 py-3 font-bold text-[#0C1B33]">{a.name}</td>
+                        <td className="px-5 py-3 text-xs font-mono text-slate-500">/area/{a.slug}</td>
+                        <td className="px-5 py-3 text-xs text-slate-600 max-w-md">{a.note}</td>
+                        <td className="px-5 py-3 text-right">
+                          <button type="button" onClick={() => deleteRow('/api/admin/areas', a.id, 'Area')} className="h-8 w-8 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white inline-flex items-center justify-center cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
@@ -749,148 +709,299 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
           {/* TAB: FAQS */}
           {tab === 'faqs' && (
             <div className="space-y-4">
-              <form onSubmit={addFaq} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-                <input required value={newFaq.question} onChange={(e) => setNewFaq({ ...newFaq, question: e.target.value })} placeholder="Question" className="input-3d w-full h-10 px-3.5 rounded-xl text-sm" />
-                <textarea required rows={2} value={newFaq.answer} onChange={(e) => setNewFaq({ ...newFaq, answer: e.target.value })} placeholder="Answer" className="input-3d w-full p-3.5 rounded-xl text-sm" />
-                <button type="submit" className="btn-primary-3d px-5 h-10 rounded-xl text-xs font-bold cursor-pointer">Add FAQ</button>
-              </form>
-              {faqs.map((f) => (
-                <div key={f.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-start justify-between gap-4">
-                  <div><div className="font-bold text-sm text-[#0C1B33]">{f.question}</div><div className="text-xs text-slate-600 mt-1">{f.answer}</div></div>
-                  <button type="button" onClick={async () => { await apiFetch(`/api/admin/faqs?id=${f.id}`, { method: 'DELETE' }); toast('FAQ deleted'); loadAll(); onRefreshPublic(); }} className="w-9 h-9 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white flex items-center justify-center shrink-0 micro-press cursor-pointer"><Trash2 className="w-4 h-4" /></button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* TAB: CONTACT & SOCIAL */}
-          {tab === 'contact' && (
-            <form onSubmit={saveSettings} className="space-y-5">
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-                <h2 className="font-display font-bold text-base text-[#0C1B33] mb-4">Phone, WhatsApp & Site Text</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {[
-                    ['phone_display', 'Phone Display', '+971 50 000 0000'],
-                    ['phone_raw', 'Phone Raw Digits (for tel:)', '971500000000'],
-                    ['whatsapp_raw', 'WhatsApp Raw Digits (971...)', '971500000000'],
-                    ['topbar_text', 'Top Bar Text', '24/7 Service in Dubai'],
-                    ['services_heading', 'Services Section Heading', 'Complete Technical Services'],
-                    ['footer_credit', 'Footer Credit', 'Demo preview by Syed Ghazi']
-                  ].map(([k, label, ph]) => (
-                    <div key={k}>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">{label}</label>
-                      <input value={settings[k] || ''} onChange={(e) => setSettings({ ...settings, [k]: e.target.value })} placeholder={ph} className="input-3d w-full h-11 px-3.5 rounded-xl text-sm" />
-                    </div>
-                  ))}
-                </div>
+              <div className="flex justify-end">
+                <button type="button" onClick={() => setEditor({ type: 'faq', isNew: true, data: { question: '', answer: '' } })} className="h-10 px-4 rounded-lg bg-[#0C1B33] hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                  <Plus className="w-4 h-4" /> Add New FAQ
+                </button>
               </div>
-
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-                <h2 className="font-display font-bold text-base text-[#0C1B33] mb-1">Social Media Links</h2>
-                <p className="text-xs text-slate-500 mb-4">Only links filled in here appear as icons on the Hero section (bottom-left).</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {[
-                    ['instagram_url', 'Instagram URL', 'https://www.instagram.com/zhexperts'],
-                    ['facebook_url', 'Facebook URL', 'https://facebook.com/...'],
-                    ['tiktok_url', 'TikTok URL', 'https://tiktok.com/@...'],
-                    ['youtube_url', 'YouTube URL', 'https://youtube.com/@...'],
-                    ['linkedin_url', 'LinkedIn URL', 'https://linkedin.com/company/...'],
-                    ['twitter_url', 'X / Twitter URL', 'https://x.com/...'],
-                    ['snapchat_url', 'Snapchat URL', 'https://snapchat.com/add/...']
-                  ].map(([k, label, ph]) => (
-                    <div key={k}>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">{label}</label>
-                      <input type="url" value={settings[k] || ''} onChange={(e) => setSettings({ ...settings, [k]: e.target.value })} placeholder={ph} className="input-3d w-full h-11 px-3.5 rounded-xl text-sm" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <button type="submit" className="btn-primary-3d px-7 h-12 rounded-xl font-bold text-sm inline-flex items-center gap-2 cursor-pointer"><Save className="w-4 h-4" /> Save Contact & Social Live</button>
-            </form>
-          )}
-
-          {/* TAB: AUDIT LOGS */}
-          {tab === 'audit' && (
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#0C1B33] text-white uppercase tracking-wider"><tr><th className="px-4 py-3">Actor</th><th className="px-4 py-3">Action</th><th className="px-4 py-3">Target</th><th className="px-4 py-3">Detail</th></tr></thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {(stats.logs || []).map((l) => (
-                      <tr key={l.id} className="hover:bg-slate-50"><td className="px-4 py-3 font-semibold">{l.actor}</td><td className="px-4 py-3 font-mono text-sky-700">{l.action}</td><td className="px-4 py-3">{l.target}</td><td className="px-4 py-3 text-slate-500">{l.detail}</td></tr>
+              <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#0C1B33] text-white text-xs uppercase">
+                      <th className="px-5 py-3.5">Question</th>
+                      <th className="px-5 py-3.5">Answer</th>
+                      <th className="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-sm">
+                    {faqs.map((f) => (
+                      <tr key={f.id} className="hover:bg-slate-50">
+                        <td className="px-5 py-3 font-bold text-[#0C1B33]">{f.question}</td>
+                        <td className="px-5 py-3 text-xs text-slate-600 max-w-lg">{f.answer}</td>
+                        <td className="px-5 py-3 text-right">
+                          <button type="button" onClick={() => deleteRow('/api/admin/faqs', f.id, 'FAQ')} className="h-8 w-8 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white inline-flex items-center justify-center cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                        </td>
+                      </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             </div>
           )}
+
+          {/* TAB: CONTACT, SOCIAL & LOGO */}
+          {tab === 'contact' && (
+            <form onSubmit={saveSettings} className="space-y-5 max-w-4xl">
+              <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+                <h2 className="font-display font-bold text-base text-[#0C1B33]">Site Logo & Contact Numbers</h2>
+                <ImageUploadField label="Website Logo (Header)" value={settings.logo_url || ''} onChange={(url) => setSettings({ ...settings, logo_url: url })} />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                  {[
+                    ['phone_display', 'Phone Display'],
+                    ['phone_raw', 'Phone Raw Digits (for tel:)'],
+                    ['whatsapp_raw', 'WhatsApp Raw Digits (971...)'],
+                    ['topbar_text', 'Top Bar Text'],
+                    ['services_heading', 'Services Section Heading'],
+                    ['footer_credit', 'Footer Credit']
+                  ].map(([k, label]) => (
+                    <div key={k}>
+                      <label className="block text-xs font-bold text-slate-600 mb-1.5">{label}</label>
+                      <input value={settings[k] || ''} onChange={(e) => setSettings({ ...settings, [k]: e.target.value })} className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+                <h2 className="font-display font-bold text-base text-[#0C1B33]">Social Media Links (Hero Bottom-Left)</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {[
+                    ['instagram_url', 'Instagram URL'],
+                    ['facebook_url', 'Facebook URL'],
+                    ['tiktok_url', 'TikTok URL'],
+                    ['youtube_url', 'YouTube URL'],
+                    ['linkedin_url', 'LinkedIn URL'],
+                    ['twitter_url', 'X / Twitter URL'],
+                    ['snapchat_url', 'Snapchat URL']
+                  ].map(([k, label]) => (
+                    <div key={k}>
+                      <label className="block text-xs font-bold text-slate-600 mb-1.5">{label}</label>
+                      <input type="url" value={settings[k] || ''} onChange={(e) => setSettings({ ...settings, [k]: e.target.value })} className="w-full h-10 px-3 rounded-lg border border-slate-300 text-sm" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <button type="submit" className="h-11 px-6 rounded-lg bg-[#0C1B33] hover:bg-sky-700 text-white font-bold text-sm inline-flex items-center gap-2 cursor-pointer">
+                <Save className="w-4 h-4" /> Save Settings Live
+              </button>
+            </form>
+          )}
+
+          {/* TAB: AUDIT */}
+          {tab === 'audit' && (
+            <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead><tr className="bg-[#0C1B33] text-white uppercase"><th className="px-5 py-3">Actor</th><th className="px-5 py-3">Action</th><th className="px-5 py-3">Target</th><th className="px-5 py-3">Detail</th></tr></thead>
+                <tbody className="divide-y divide-slate-200">
+                  {(stats.logs || []).map((l) => (
+                    <tr key={l.id}><td className="px-5 py-3 font-bold">{l.actor}</td><td className="px-5 py-3 font-mono text-sky-700">{l.action}</td><td className="px-5 py-3">{l.target}</td><td className="px-5 py-3 text-slate-500">{l.detail}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </main>
       </div>
 
-      {/* SMART WHATSAPP DISPATCH COMPOSER MODAL */}
-      {waModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-xl w-full overflow-hidden animate-fadeInUp">
+      {/* FLAT BOOKING VIEW DETAILS MODAL */}
+      {viewBooking && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
             <div className="px-6 py-4 bg-[#0C1B33] text-white flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <MessageCircle className="w-5 h-5 text-emerald-400" />
-                <div>
-                  <h2 className="font-display font-bold text-base">WhatsApp Dispatch Composer</h2>
-                  <p className="text-[11px] text-slate-300">{waModal.ref_code} · {waModal.name} · {waModal.area}</p>
-                </div>
-              </div>
-              <button type="button" onClick={() => setWaModal(null)} className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"><X className="w-4 h-4" /></button>
+              <h2 className="font-display font-bold text-base">Booking Details</h2>
+              <button type="button" onClick={() => setViewBooking(null)} className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
+            <div className="p-6 max-h-[75vh] overflow-y-auto">
+              <table className="w-full text-sm border-collapse">
+                <tbody className="divide-y divide-slate-200">
+                  {[
+                    ['Reference', viewBooking.ref_code],
+                    ['Date', viewBooking.preferred_date],
+                    ['Type', viewBooking.booking_type === 'amc' ? 'Annual Maintenance (AMC)' : 'Service Booking'],
+                    ['Client Name', viewBooking.name],
+                    ['Primary Phone', viewBooking.phone],
+                    ['WhatsApp / Botim', viewBooking.alt_phone || '—'],
+                    ['Service', viewBooking.service],
+                    ['Dubai Area', viewBooking.area],
+                    ['Exact Address', viewBooking.address || '—'],
+                    ['Details', viewBooking.issue || '—']
+                  ].map(([k, v]) => (
+                    <tr key={k}>
+                      <th className="py-2.5 pr-4 text-left text-xs font-bold uppercase text-slate-500 w-36 align-top">{k}</th>
+                      <td className="py-2.5 font-bold text-[#0C1B33] break-words">{v}</td>
+                    </tr>
+                  ))}
+                  {viewBooking.location_url && (
+                    <tr>
+                      <th className="py-2.5 pr-4 text-left text-xs font-bold uppercase text-slate-500">Live GPS</th>
+                      <td className="py-2.5"><a href={viewBooking.location_url} target="_blank" rel="noopener noreferrer" className="text-sky-700 font-bold underline">Open Google Maps</a></td>
+                    </tr>
+                  )}
+                  <tr>
+                    <th className="py-2.5 pr-4 text-left text-xs font-bold uppercase text-slate-500">Status</th>
+                    <td className="py-2.5">
+                      <select value={viewBooking.status} onChange={(e) => updateStatus(viewBooking, e.target.value)} className="h-9 px-3 rounded-lg border border-slate-300 text-xs font-bold">
+                        {['new', 'confirmed', 'assigned', 'completed', 'cancelled'].map((st) => <option key={st} value={st}>{st}</option>)}
+                      </select>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <button type="button" onClick={() => setViewBooking(null)} className="h-9 px-4 rounded-lg border border-slate-300 bg-white text-xs font-bold cursor-pointer">Close</button>
+              <button type="button" onClick={() => { const b = viewBooking; setViewBooking(null); openWaModal(b); }} className="h-9 px-4 rounded-lg bg-[#25D366] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"><MessageCircle className="w-3.5 h-3.5" /> Dispatch</button>
+            </div>
+          </div>
+        </div>
+      )}
 
+      {/* WHATSAPP DISPATCH MODAL (Direct <a> href so browsers NEVER block it!) */}
+      {waModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full overflow-hidden">
+            <div className="px-6 py-4 bg-[#0C1B33] text-white flex items-center justify-between">
+              <div>
+                <h2 className="font-display font-bold text-base">WhatsApp Dispatch</h2>
+                <p className="text-[11px] text-slate-300">{waModal.name} · {waModal.phone} · {waModal.area}</p>
+              </div>
+              <button type="button" onClick={() => setWaModal(null)} className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center cursor-pointer"><X className="w-4 h-4" /></button>
+            </div>
             <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Status Template</label>
-                <div className="grid grid-cols-1 gap-2">
+                <label className="block text-xs font-bold text-slate-600 mb-1.5">Message Template</label>
+                <div className="space-y-1.5">
                   {STATUS_TEMPLATES.map((tpl) => (
-                    <button key={tpl.id} type="button" onClick={() => { setWaTemplate(tpl.id); refreshWaPreview(tpl.id, waTechId, waEta); }} className={`px-3.5 py-2.5 rounded-xl border text-left text-xs font-bold transition-all micro-press cursor-pointer ${waTemplate === tpl.id ? 'bg-emerald-50 border-emerald-500 text-emerald-800' : 'bg-white border-slate-200 text-slate-700'}`}>
+                    <button key={tpl.id} type="button" onClick={() => { setWaTemplate(tpl.id); refreshWaPreview(tpl.id, waTechId, waEta); }} className={`w-full px-3 py-2 rounded-lg border text-left text-xs font-bold cursor-pointer ${waTemplate === tpl.id ? 'bg-emerald-50 border-emerald-600 text-emerald-900' : 'border-slate-200 text-slate-700'}`}>
                       {tpl.label}
                     </button>
                   ))}
                 </div>
               </div>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Smart-Matched Technician</label>
-                  <select value={waTechId} onChange={(e) => { setWaTechId(e.target.value); refreshWaPreview(waTemplate, e.target.value, waEta); }} className="input-3d w-full h-10 px-3 rounded-xl text-xs font-semibold">
-                    <option value="">None (Do not attach)</option>
+                  <label className="block text-xs font-bold text-slate-600 mb-1.5">Assign Technician</label>
+                  <select value={waTechId} onChange={(e) => { setWaTechId(e.target.value); refreshWaPreview(waTemplate, e.target.value, waEta); }} className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs font-bold">
+                    <option value="">None</option>
                     {rankedModalTechs.map((t) => (
-                      <option key={t.id} value={String(t.id)}>
-                        [{t.matchTag}] {t.name} ({t.category_slug === 'all' ? 'All-Rounder' : (catMap[t.category_slug] || t.specialty)})
-                      </option>
+                      <option key={t.id} value={String(t.id)}>[{t.matchTag}] {t.name} — {t.category_slug === 'all' ? 'All-Rounder' : (catMap[t.category_slug] || t.specialty)}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Arrival ETA</label>
-                  <select value={waEta} disabled={waTemplate === 'completed'} onChange={(e) => { setWaEta(e.target.value); refreshWaPreview(waTemplate, waTechId, e.target.value); }} className="input-3d w-full h-10 px-3 rounded-xl text-xs font-semibold disabled:opacity-50">
+                  <label className="block text-xs font-bold text-slate-600 mb-1.5">ETA</label>
+                  <select value={waEta} disabled={waTemplate === 'completed'} onChange={(e) => { setWaEta(e.target.value); refreshWaPreview(waTemplate, waTechId, e.target.value); }} className="w-full h-10 px-3 rounded-lg border border-slate-300 text-xs font-bold disabled:opacity-50">
                     {ETA_OPTIONS.map((eta) => <option key={eta} value={eta}>{eta}</option>)}
                   </select>
                 </div>
               </div>
-
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Organized Message Preview (Editable)</label>
-                <textarea rows={8} value={waCustomText} onChange={(e) => setWaCustomText(e.target.value)} className="input-3d w-full p-3.5 rounded-xl text-xs font-mono leading-relaxed" />
-              </div>
-
+              <textarea rows={8} value={waCustomText} onChange={(e) => setWaCustomText(e.target.value)} className="w-full p-3 rounded-lg border border-slate-300 text-xs font-mono leading-relaxed" />
               <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                 <input type="checkbox" checked={waAutoStatus} onChange={(e) => setWaAutoStatus(e.target.checked)} className="accent-emerald-600" />
-                Also update booking status to <span className="font-mono text-sky-700">{STATUS_TEMPLATES.find((x) => x.id === waTemplate)?.nextStatus}</span>
+                Auto-update status to {STATUS_TEMPLATES.find((x) => x.id === waTemplate)?.nextStatus}
               </label>
             </div>
-
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3">
-              <button type="button" onClick={() => setWaModal(null)} className="h-10 px-4 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 micro-press cursor-pointer">Cancel</button>
-              <button type="button" onClick={sendWaDispatch} className="btn-wa-3d h-10 px-5 rounded-xl text-xs font-bold inline-flex items-center gap-2 cursor-pointer"><Send className="w-3.5 h-3.5" /> Open in WhatsApp</button>
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <button type="button" onClick={() => setWaModal(null)} className="h-10 px-4 rounded-lg border border-slate-300 bg-white text-xs font-bold cursor-pointer">Cancel</button>
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleDispatchStatusAfterLink}
+                className="h-10 px-5 rounded-lg bg-[#25D366] hover:bg-[#20BD5A] text-white text-xs font-bold inline-flex items-center gap-2"
+              >
+                <MessageCircle className="w-4 h-4" /> Open WhatsApp
+              </a>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* UNIFIED CLEAN ADD / EDIT MODAL FOR CATEGORIES, SERVICES, TECHNICIANS, AMC, AREAS, FAQS */}
+      {editor && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55">
+          <form onSubmit={saveEditor} className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full overflow-hidden">
+            <div className="px-6 py-4 bg-[#0C1B33] text-white flex items-center justify-between">
+              <h2 className="font-display font-bold text-base capitalize">{editor.isNew ? 'Add New' : 'Edit'} {editor.type === 'amc' ? 'AMC Plan' : editor.type}</h2>
+              <button type="button" onClick={() => setEditor(null)} className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center cursor-pointer"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+              {editor.type === 'category' && (
+                <>
+                  <input required value={editor.data.name || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, name: e.target.value } })} placeholder="Category Name *" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  <input value={editor.data.short_desc || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, short_desc: e.target.value } })} placeholder="Short description" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  <textarea rows={2} value={editor.data.keywords || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, keywords: e.target.value } })} placeholder="Hidden search keywords (comma-separated)" className="w-full p-3 rounded-lg border border-slate-300 text-sm" />
+                  <ImageUploadField label="Category Image" value={editor.data.image_url || ''} onChange={(url) => setEditor({ ...editor, data: { ...editor.data, image_url: url } })} />
+                </>
+              )}
+              {editor.type === 'service' && (
+                <>
+                  <input required value={editor.data.name || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, name: e.target.value } })} placeholder="Service Name *" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  <select value={editor.data.category_slug || 'cooling-mep'} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, category_slug: e.target.value } })} className="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold">
+                    {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+                  </select>
+                  <input value={editor.data.price_note || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, price_note: e.target.value } })} placeholder="Starting price note" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  <textarea rows={2} value={editor.data.short_desc || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, short_desc: e.target.value } })} placeholder="Short description" className="w-full p-3 rounded-lg border border-slate-300 text-sm" />
+                  <textarea rows={2} value={editor.data.keywords || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, keywords: e.target.value } })} placeholder="Hidden search keywords (comma-separated)" className="w-full p-3 rounded-lg border border-slate-300 text-sm" />
+                  <ImageUploadField label="Service Image" value={editor.data.image_url || ''} onChange={(url) => setEditor({ ...editor, data: { ...editor.data, image_url: url } })} />
+                  <div className="flex gap-6 text-xs font-bold text-slate-700">
+                    <label className="inline-flex items-center gap-2"><input type="checkbox" checked={Boolean(editor.data.featured)} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, featured: e.target.checked ? 1 : 0 } })} /> Featured Marquee</label>
+                    <label className="inline-flex items-center gap-2"><input type="checkbox" checked={editor.data.is_active !== 0} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, is_active: e.target.checked ? 1 : 0 } })} /> Active</label>
+                  </div>
+                </>
+              )}
+              {editor.type === 'technician' && (
+                <>
+                  <input required value={editor.data.name || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, name: e.target.value } })} placeholder="Full Name *" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  <input required value={editor.data.specialty || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, specialty: e.target.value } })} placeholder="Specialty (e.g. AC Specialist) *" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  <select value={editor.data.category_slug || 'all'} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, category_slug: e.target.value } })} className="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold">
+                    <option value="all">All-Rounder (All Categories)</option>
+                    {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+                  </select>
+                  <input value={editor.data.assigned_areas || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, assigned_areas: e.target.value } })} placeholder="Assigned Areas (e.g. Dubai Marina, JLT or All Dubai)" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  <div className="grid grid-cols-2 gap-3">
+                    <input value={editor.data.phone || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, phone: e.target.value } })} placeholder="Phone" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                    <input value={editor.data.experience || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, experience: e.target.value } })} placeholder="Experience" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  </div>
+                  <select value={editor.data.availability_status || 'available'} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, availability_status: e.target.value } })} className="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold">
+                    <option value="available">Available</option>
+                    <option value="busy">Busy</option>
+                    <option value="off_duty">Off Duty</option>
+                  </select>
+                  <ImageUploadField label="Technician Photo" value={editor.data.image_url || ''} onChange={(url) => setEditor({ ...editor, data: { ...editor.data, image_url: url } })} />
+                </>
+              )}
+              {editor.type === 'amc' && (
+                <>
+                  <input required value={editor.data.name || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, name: e.target.value } })} placeholder="Plan Name *" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  <input value={editor.data.subtitle || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, subtitle: e.target.value } })} placeholder="Subtitle (e.g. Villas & Townhouses)" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  <div className="grid grid-cols-2 gap-3">
+                    <input value={editor.data.price_note || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, price_note: e.target.value } })} placeholder="Price Note" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                    <input value={editor.data.badge || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, badge: e.target.value } })} placeholder="Badge (e.g. Most Popular)" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  </div>
+                  <textarea rows={4} value={editor.data.features_text || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, features_text: e.target.value } })} placeholder="Features (one per line)" className="w-full p-3 rounded-lg border border-slate-300 text-sm" />
+                  <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700"><input type="checkbox" checked={Boolean(editor.data.is_popular)} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, is_popular: e.target.checked ? 1 : 0 } })} /> Highlight as Popular Plan</label>
+                </>
+              )}
+              {editor.type === 'area' && (
+                <>
+                  <input required value={editor.data.name || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, name: e.target.value } })} placeholder="Dubai Area Name *" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  <textarea rows={2} value={editor.data.note || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, note: e.target.value } })} placeholder="Short description" className="w-full p-3 rounded-lg border border-slate-300 text-sm" />
+                </>
+              )}
+              {editor.type === 'faq' && (
+                <>
+                  <input required value={editor.data.question || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, question: e.target.value } })} placeholder="Question *" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  <textarea required rows={3} value={editor.data.answer || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, answer: e.target.value } })} placeholder="Answer *" className="w-full p-3 rounded-lg border border-slate-300 text-sm" />
+                </>
+              )}
+            </div>
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+              <button type="button" onClick={() => setEditor(null)} className="h-10 px-4 rounded-lg border border-slate-300 bg-white text-xs font-bold cursor-pointer">Cancel</button>
+              <button type="submit" className="h-10 px-5 rounded-lg bg-[#0C1B33] hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"><Save className="w-4 h-4" /> Save</button>
+            </div>
+          </form>
         </div>
       )}
     </div>

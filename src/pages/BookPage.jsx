@@ -1,9 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import {
-  MapPin, LocateFixed, CheckCircle2, MessageCircle, Calendar, Wrench, ShieldCheck, Phone
-} from 'lucide-react';
+import { MapPin, LocateFixed, CheckCircle2, Phone } from 'lucide-react';
 import { apiFetch, buildWaLink } from '../lib/api.js';
 import { findNearestDubaiArea } from '../lib/dubaiCoords.js';
+
+function WhatsAppIcon({ className = 'w-4 h-4' }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} fill="currentColor" aria-hidden="true">
+      <path d="M16.01 3C8.83 3 3 8.82 3 16c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.72A13 13 0 0 0 16.01 29C23.18 29 29 23.18 29 16S23.18 3 16.01 3zm0 23.62c-2.05 0-4.06-.56-5.8-1.62l-.42-.25-3.96 1.02 1.06-3.86-.27-.44A10.56 10.56 0 0 1 5.4 16c0-5.85 4.76-10.61 10.61-10.61 5.84 0 10.6 4.76 10.6 10.61 0 5.85-4.76 10.62-10.6 10.62zm5.82-7.95c-.32-.16-1.89-.93-2.18-1.04-.29-.11-.5-.16-.72.16-.21.32-.82 1.04-1.01 1.25-.18.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.18-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.18.21-.32.32-.53.11-.21.05-.4-.03-.56-.08-.16-.72-1.73-.98-2.36-.26-.62-.52-.54-.72-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.15 3.09 1.31 3.3c.16.21 2.26 3.45 5.48 4.84.77.33 1.36.53 1.83.68.77.24 1.47.21 2.02.13.62-.09 1.89-.77 2.16-1.52.27-.75.27-1.39.19-1.52-.08-.13-.29-.21-.61-.37z" />
+    </svg>
+  );
+}
 
 export default function BookPage({
   categories = [],
@@ -13,24 +19,19 @@ export default function BookPage({
   prefillService = '',
   prefillCategory = '',
   prefillArea = '',
-  prefillType = 'service',
   navigate
 }) {
   const initialSvc = services.find((s) => s.name === prefillService || s.slug === prefillService);
-  const [bookingType, setBookingType] = useState(
-    ['service', 'site_visit', 'amc'].includes(prefillType) ? prefillType : 'service'
-  );
-  const [categorySlug, setCategorySlug] = useState(
-    prefillCategory || initialSvc?.category_slug || ''
-  );
+  const [categorySlug, setCategorySlug] = useState(prefillCategory || initialSvc?.category_slug || '');
   const [serviceName, setServiceName] = useState(initialSvc?.name || prefillService || '');
   const [area, setArea] = useState(prefillArea || areas[0]?.name || 'Dubai Marina');
+  const [address, setAddress] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [altPhone, setAltPhone] = useState('');
   const [date, setDate] = useState(new Date(Date.now() + 86400000).toISOString().slice(0, 10));
   const [issue, setIssue] = useState('');
-  const [website, setWebsite] = useState(''); // Honeypot
+  const [website, setWebsite] = useState('');
 
   const [gps, setGps] = useState({ status: 'idle', lat: '', lng: '', url: '', note: '' });
   const [busy, setBusy] = useState(false);
@@ -44,11 +45,15 @@ export default function BookPage({
   }, [services, categorySlug]);
 
   const detectLocation = () => {
-    if (!navigator.geolocation) {
-      setGps({ status: 'error', lat: '', lng: '', url: '', note: 'GPS not supported on this browser.' });
+    if (!window.isSecureContext) {
+      setGps({ status: 'error', lat: '', lng: '', url: '', note: 'GPS works on HTTPS sites only. Please type your exact address below.' });
       return;
     }
-    setGps((g) => ({ ...g, status: 'loading', note: 'Detecting your exact location...' }));
+    if (!navigator.geolocation) {
+      setGps({ status: 'error', lat: '', lng: '', url: '', note: 'GPS is not supported in this browser. Please type your exact address below.' });
+      return;
+    }
+    setGps({ status: 'loading', lat: '', lng: '', url: '', note: 'Requesting GPS location...' });
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const lat = pos.coords.latitude.toFixed(6);
@@ -56,12 +61,18 @@ export default function BookPage({
         const url = `https://maps.google.com/?q=${lat},${lng}`;
         const nearest = findNearestDubaiArea(pos.coords.latitude, pos.coords.longitude, areas);
         setArea(nearest);
-        setGps({ status: 'ok', lat, lng, url, note: `Location captured! Nearest area auto-selected: ${nearest}` });
+        setGps({ status: 'ok', lat, lng, url, note: `Location saved — nearest area selected: ${nearest}` });
       },
-      () => {
-        setGps({ status: 'error', lat: '', lng: '', url: '', note: 'Could not read GPS permission. Please select your area below.' });
+      (geoErr) => {
+        const message =
+          geoErr.code === 1
+            ? 'Location permission denied. Allow location in browser settings or type your exact address below.'
+            : geoErr.code === 2
+            ? 'GPS signal unavailable right now. Please type your exact address below.'
+            : 'Location request timed out. Please type your exact address below.';
+        setGps({ status: 'error', lat: '', lng: '', url: '', note: message });
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
     );
   };
 
@@ -76,25 +87,26 @@ export default function BookPage({
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErr('');
+
+    if (!gps.url && address.trim().length < 4) {
+      setErr('Please enter your exact address or capture your live GPS location.');
+      return;
+    }
+
     setBusy(true);
     try {
-      const chosenService =
-        bookingType === 'amc'
-          ? 'Annual Maintenance Contract'
-          : bookingType === 'site_visit'
-          ? (serviceName || 'Free Site Visit')
-          : (serviceName || filteredServices[0]?.name || 'General Maintenance');
-
+      const chosenService = serviceName || filteredServices[0]?.name || 'General Maintenance';
       const res = await apiFetch('/api/bookings', {
         method: 'POST',
         body: JSON.stringify({
-          booking_type: bookingType,
+          booking_type: 'service',
           category_slug: categorySlug,
           name,
           phone,
           alt_phone: altPhone,
           service: chosenService,
           area,
+          address: address.trim(),
           location_lat: gps.lat,
           location_lng: gps.lng,
           location_url: gps.url,
@@ -105,9 +117,6 @@ export default function BookPage({
         })
       });
       setResult(res);
-      if (res.whatsapp_url) {
-        window.open(res.whatsapp_url, '_blank', 'noopener,noreferrer');
-      }
     } catch (error) {
       if (error.status === 429 && error.retryAfterSec) {
         setCooldown(error.retryAfterSec);
@@ -124,201 +133,212 @@ export default function BookPage({
     }
   };
 
-  const directWaUrl = buildWaLink(
+  const fallbackWa = buildWaLink(
     settings.whatsapp_raw,
-    `Hello ${settings.company_name || 'ZH Technical Expert'}, I want to book ${serviceName || 'maintenance'} in ${area}${gps.url ? `\nLocation: ${gps.url}` : ''}`
+    `Hello ${settings.company_name || 'ZH Technical Expert'},\nName: ${name}\nPhone: ${phone}\nWhatsApp/Botim: ${altPhone}\nService: ${serviceName}\nArea: ${area}\nAddress: ${address}${gps.url ? `\nLocation: ${gps.url}` : ''}\nDate: ${date}\nDetails: ${issue}`
   );
 
   return (
-    <section className="min-h-[calc(100svh-4rem)] py-10 sm:py-16 px-4 sm:px-6 bg-gradient-to-br from-[#EEF4FB] via-[#F8FAFC] to-[#E2EEF9] flex items-center justify-center">
-      <div className="w-full max-w-2xl">
-        {/* PURE 3D FORM CARD — ZERO HERO BANNER */}
-        <div className="form-3d bg-white rounded-[28px] p-6 sm:p-9 relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#0C1B33] via-sky-500 to-cyan-400" />
+    <section className="min-h-[calc(100svh-4rem)] py-12 sm:py-16 px-4 sm:px-6 bg-[#F8FAFC] flex items-center justify-center">
+      <div className="w-full max-w-xl bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+        {result ? (
+          <div className="py-6 text-center space-y-4">
+            <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
+            <h2 className="font-display font-bold text-2xl text-[#0C1B33]">Booking Confirmed</h2>
+            <p className="text-sm text-slate-600">
+              Reference ID: <span className="font-mono font-bold text-[#0C1B33]">{result.booking?.ref_code}</span>
+            </p>
+            <p className="text-xs text-slate-500">Tap the button below to share this booking summary on WhatsApp.</p>
+            <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
+              <a
+                href={result.whatsapp_url || fallbackWa}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-12 px-6 rounded-xl bg-[#25D366] hover:bg-[#20BD5A] text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <WhatsAppIcon className="w-5 h-5" />
+                Open WhatsApp
+              </a>
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                className="h-12 px-6 rounded-xl border border-slate-300 bg-white text-sm font-bold text-[#0C1B33] hover:bg-slate-50 cursor-pointer"
+              >
+                Back to Home
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <input type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden" aria-hidden="true" />
 
-          {result ? (
-            <div className="py-8 text-center space-y-4 animate-fadeInUp">
-              <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
-                <CheckCircle2 className="w-9 h-9" />
+            <div className="border-b border-slate-200 pb-4">
+              <h1 className="font-display font-bold text-2xl text-[#0C1B33]">Book a Service</h1>
+              <p className="text-xs text-slate-500 mt-1">All fields marked * are required for fast dispatch.</p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Full Name *</label>
+                <input
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Enter your name"
+                  className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
+                />
               </div>
-              <h2 className="font-display font-extrabold text-2xl text-[#0C1B33]">Booking Saved Live!</h2>
-              <p className="text-sm text-slate-600">
-                Reference: <span className="font-mono font-bold text-[#0C1B33]">{result.booking?.ref_code}</span>
-              </p>
-              {gps.url && (
-                <a href={gps.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 hover:underline">
-                  <MapPin className="w-3.5 h-3.5" /> Live GPS Location Attached
-                </a>
-              )}
-              <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-                {result.whatsapp_url && (
-                  <a href={result.whatsapp_url} target="_blank" rel="noreferrer" className="btn-wa-3d px-6 h-12 rounded-xl text-sm font-bold inline-flex items-center gap-2 w-full sm:w-auto justify-center">
-                    <MessageCircle className="w-4 h-4" /> Send on WhatsApp
-                  </a>
-                )}
-                <button type="button" onClick={() => navigate('/')} className="h-12 px-6 rounded-xl border border-slate-300 bg-white text-sm font-bold text-[#0C1B33] hover:bg-slate-50 w-full sm:w-auto micro-press cursor-pointer">
-                  Back to Home
-                </button>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Preferred Date *</label>
+                <input
+                  required
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
+                />
               </div>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Honeypot */}
-              <input type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden" aria-hidden="true" />
 
-              {/* Booking Type 3D Segmented Toggle */}
-              <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-[#EEF3F9] border border-slate-200/80 shadow-inner">
-                {[
-                  ['service', 'Service', Wrench],
-                  ['site_visit', 'Free Site Visit', MapPin],
-                  ['amc', 'Annual Plan', ShieldCheck]
-                ].map(([id, label, Icon]) => {
-                  const active = bookingType === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setBookingType(id)}
-                      className={`h-11 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-all micro-press cursor-pointer ${
-                        active
-                          ? 'bg-[#0C1B33] text-white shadow-[0_6px_14px_-4px_rgba(12,27,51,0.45)]'
-                          : 'text-slate-600 hover:text-[#0C1B33] hover:bg-white/60'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Category -> Service Selection */}
-              {bookingType !== 'amc' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Category</label>
-                    <select
-                      value={categorySlug}
-                      onChange={(e) => handleCategoryChange(e.target.value)}
-                      className="input-3d w-full h-12 px-3.5 rounded-xl text-sm font-semibold text-[#0C1B33]"
-                    >
-                      <option value="">All Categories</option>
-                      {categories.map((c) => (
-                        <option key={c.slug} value={c.slug}>{c.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Service *</label>
-                    <select
-                      required
-                      value={serviceName}
-                      onChange={(e) => setServiceName(e.target.value)}
-                      className="input-3d w-full h-12 px-3.5 rounded-xl text-sm font-semibold text-[#0C1B33]"
-                    >
-                      <option value="">Select a service</option>
-                      {filteredServices.map((s) => (
-                        <option key={s.slug} value={s.name}>{s.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              )}
-
-              {/* Live GPS Location Tracker + Nearest Area Auto-Select */}
-              <div className="rounded-2xl bg-[#F4F8FD] border border-sky-200/80 p-4 space-y-3 shadow-[inset_0_2px_6px_rgba(14,165,233,0.06)]">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                  <div className="text-xs font-bold text-[#0C1B33] flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-sky-600" />
-                    Location & Dubai Area
-                  </div>
-                  <button
-                    type="button"
-                    onClick={detectLocation}
-                    className="h-9 px-3.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm micro-press cursor-pointer"
-                  >
-                    <LocateFixed className="w-3.5 h-3.5" />
-                    {gps.status === 'loading' ? 'Locating...' : gps.status === 'ok' ? 'Location Captured' : 'Track My Live Location'}
-                  </button>
-                </div>
-
-                {gps.note && (
-                  <div className={`text-[11px] font-semibold flex items-center justify-between gap-2 ${gps.status === 'ok' ? 'text-emerald-700' : gps.status === 'error' ? 'text-amber-700' : 'text-sky-700'}`}>
-                    <span>{gps.note}</span>
-                    {gps.url && (
-                      <a href={gps.url} target="_blank" rel="noreferrer" className="underline shrink-0">View Map</a>
-                    )}
-                  </div>
-                )}
-
-                <select
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Primary Phone (Call) *</label>
+                <input
                   required
-                  value={area}
-                  onChange={(e) => setArea(e.target.value)}
-                  className="input-3d w-full h-11 px-3.5 rounded-xl text-sm font-semibold text-[#0C1B33] bg-white"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+971 50 123 4567"
+                  className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">WhatsApp / Botim Number *</label>
+                <input
+                  required
+                  type="tel"
+                  value={altPhone}
+                  onChange={(e) => setAltPhone(e.target.value)}
+                  placeholder="+971 55 000 0000"
+                  className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Category</label>
+                <select
+                  value={categorySlug}
+                  onChange={(e) => handleCategoryChange(e.target.value)}
+                  className="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
                 >
-                  {areas.map((a) => (
-                    <option key={a.slug} value={a.name}>{a.name}</option>
+                  <option value="">All Categories</option>
+                  {categories.map((c) => (
+                    <option key={c.slug} value={c.slug}>{c.name}</option>
                   ))}
                 </select>
               </div>
-
-              {/* Name & Phones */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Full Name *</label>
-                  <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" className="input-3d w-full h-12 px-3.5 rounded-xl text-sm" />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Preferred Date *</label>
-                  <div className="relative">
-                    <input required type="date" value={date} onChange={(e) => setDate(e.target.value)} className="input-3d w-full h-12 px-3.5 rounded-xl text-sm" />
-                    <Calendar className="w-4 h-4 text-slate-400 pointer-events-none hidden" />
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Primary Phone / Call *</label>
-                  <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+971 50 123 4567" className="input-3d w-full h-12 px-3.5 rounded-xl text-sm" />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">WhatsApp / Alternate Phone *</label>
-                  <input required type="tel" value={altPhone} onChange={(e) => setAltPhone(e.target.value)} placeholder="+971 55 000 0000" className="input-3d w-full h-12 px-3.5 rounded-xl text-sm" />
-                </div>
-              </div>
-
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Issue / Property Details *</label>
-                <textarea required rows={3} value={issue} onChange={(e) => setIssue(e.target.value)} placeholder="Describe the issue, villa/apartment number, or preferred time window..." className="input-3d w-full p-3.5 rounded-xl text-sm" />
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Service *</label>
+                <select
+                  required
+                  value={serviceName}
+                  onChange={(e) => setServiceName(e.target.value)}
+                  className="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
+                >
+                  <option value="">Select service</option>
+                  {filteredServices.map((s) => (
+                    <option key={s.slug} value={s.name}>{s.name}</option>
+                  ))}
+                </select>
               </div>
+            </div>
 
-              {err && <div className="px-3.5 py-2.5 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700">{err}</div>}
-              {cooldown > 0 && <div className="text-xs font-bold text-amber-700">Rate limit active — please retry in {cooldown}s</div>}
-
-              {/* Bottom Dual Actions: Save + WhatsApp & Direct Call */}
-              <div className="pt-1 flex flex-col sm:flex-row gap-3">
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700">Dubai Area *</label>
                 <button
-                  disabled={busy || cooldown > 0}
-                  type="submit"
-                  className="btn-primary-3d flex-1 h-12 sm:h-13 rounded-xl font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  type="button"
+                  onClick={detectLocation}
+                  className="text-xs font-semibold text-sky-700 hover:text-sky-900 inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <MessageCircle className="w-4 h-4" />
-                  {busy ? 'Saving...' : 'Confirm Booking & Open WhatsApp'}
+                  <LocateFixed className="w-3.5 h-3.5" />
+                  {gps.status === 'loading' ? 'Locating...' : gps.status === 'ok' ? 'Location Captured' : 'Use Live GPS'}
                 </button>
-                <a
-                  href={directWaUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn-wa-3d h-12 px-5 rounded-xl font-bold text-sm inline-flex items-center justify-center gap-2 shrink-0"
-                >
-                  <Phone className="w-4 h-4" /> WhatsApp Direct
-                </a>
               </div>
-            </form>
-          )}
-        </div>
+              <select
+                required
+                value={area}
+                onChange={(e) => setArea(e.target.value)}
+                className="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
+              >
+                {areas.map((a) => (
+                  <option key={a.slug} value={a.name}>{a.name}</option>
+                ))}
+              </select>
+              {gps.note && (
+                <p className={`mt-1.5 text-[11px] font-medium flex items-center justify-between gap-2 ${gps.status === 'ok' ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  <span>{gps.note}</span>
+                  {gps.url && (
+                    <a href={gps.url} target="_blank" rel="noreferrer" className="underline inline-flex items-center gap-0.5 shrink-0">
+                      <MapPin className="w-3 h-3" /> Map
+                    </a>
+                  )}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Exact Address {gps.url ? '(Optional — GPS attached)' : '*'}
+              </label>
+              <input
+                required={!gps.url}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="Building / Villa no., Street, Floor, Apartment"
+                className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Issue Details (Optional)</label>
+              <textarea
+                rows={3}
+                value={issue}
+                onChange={(e) => setIssue(e.target.value)}
+                placeholder="Brief description of the issue or preferred time window"
+                className="w-full p-3.5 rounded-lg border border-slate-300 text-sm text-[#0C1B33] focus:border-[#0C1B33] outline-none"
+              />
+            </div>
+
+            {err && (
+              <div className="px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-xs font-semibold text-red-700">
+                {err}
+              </div>
+            )}
+            {cooldown > 0 && (
+              <div className="text-xs font-semibold text-amber-700">Please retry in {cooldown}s.</div>
+            )}
+
+            <div className="pt-1 flex flex-col sm:flex-row gap-3">
+              <button
+                disabled={busy || cooldown > 0}
+                type="submit"
+                className="flex-1 h-12 rounded-lg bg-[#0C1B33] hover:bg-sky-700 text-white font-bold text-sm transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {busy ? 'Saving Booking...' : 'Submit Booking'}
+              </button>
+              <a
+                href={`tel:+${settings.phone_raw}`}
+                className="h-12 px-5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[#0C1B33] font-bold text-sm inline-flex items-center justify-center gap-2 shrink-0"
+              >
+                <Phone className="w-4 h-4" /> Call
+              </a>
+            </div>
+          </form>
+        )}
       </div>
     </section>
   );

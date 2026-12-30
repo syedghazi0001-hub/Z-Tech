@@ -151,7 +151,7 @@ export default function App() {
       <main className="flex-1">{view}</main>
       <Footer settings={data.settings} services={data.services} areas={data.areas} navigate={navigate} />
       <MobileStickyBar settings={data.settings} navigate={navigate} />
-      <FloatingActions settings={data.settings} navigate={navigate} />
+      <FloatingActions settings={data.settings} navigate={navigate} isBookPage={loc.pathname.startsWith('/book')} />
     </div>
   );
 }

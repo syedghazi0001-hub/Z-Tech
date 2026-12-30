@@ -127,6 +127,7 @@ export async function ensureDatabase(env) {
   await safeAlter(db, "ALTER TABLE bookings ADD COLUMN location_lat TEXT NOT NULL DEFAULT ''");
   await safeAlter(db, "ALTER TABLE bookings ADD COLUMN location_lng TEXT NOT NULL DEFAULT ''");
   await safeAlter(db, "ALTER TABLE bookings ADD COLUMN address TEXT NOT NULL DEFAULT ''");
+  await safeAlter(db, "ALTER TABLE amc_plans ADD COLUMN billing_cycle TEXT NOT NULL DEFAULT 'annual'");
   await safeAlter(db, 'CREATE INDEX IF NOT EXISTS idx_services_cat ON services (category_slug)');
 
   const settingCount = await db.prepare('SELECT COUNT(*) as c FROM site_settings').first();

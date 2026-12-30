@@ -91,6 +91,11 @@ export default function BookPage({
     if (orphans.length > 0 && !filterCat) {
       groups.push({ slug: 'other', name: 'Other Services', items: orphans });
     }
+    // Always add dedicated Specialist Services section at the end when not filtered to a single category
+    const specialists = filteredList.filter((s) => !s.featured);
+    if (specialists.length > 0 && !filterCat && !svcQuery.trim()) {
+      groups.push({ slug: 'specialist-services', name: 'Specialist Services', items: specialists });
+    }
     return groups;
   }, [categories, filteredList, filterCat]);
 
@@ -614,25 +619,23 @@ export default function BookPage({
         )}
       </div>
 
-      {/* FLOATING STICKY CONFIRM BAR ON STAGE 1 WHEN 1+ SERVICES ARE SELECTED */}
+      {/* COMPACT FLOATING CONFIRM BUTTON WITH TOP COUNT BADGE (positioned cleanly ABOVE WhatsApp — zero overlap!) */}
       {step === 1 && selected.length > 0 && (
-        <div className="fixed bottom-16 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92vw] max-w-2xl bg-[#0C1B33]/95 backdrop-blur-xl text-white border border-sky-400/50 rounded-2xl px-4 sm:px-5 py-3 shadow-[0_18px_45px_rgba(7,19,38,0.55)] flex items-center justify-between gap-3 animate-fadeInUp">
-          <div className="min-w-0">
-            <div className="text-xs font-extrabold text-sky-300">
-              {selected.length} Service{selected.length > 1 ? 's' : ''} Selected {selected.length > 1 ? '· Custom Package' : ''}
-            </div>
-            <div className="text-[11px] text-slate-200 truncate">
-              {selected.map((s) => s.name).join(', ')}
-            </div>
+        <div className="fixed bottom-20 md:bottom-24 right-4 md:right-6 z-50 animate-fadeInUp">
+          <div className="relative">
+            <span className="animate-radiate absolute inset-0 rounded-full bg-sky-400 pointer-events-none" />
+            <span className="absolute -top-2.5 -right-1.5 z-20 min-w-[24px] h-6 px-1.5 rounded-full bg-emerald-400 text-[#0C1B33] font-extrabold text-xs flex items-center justify-center border-2 border-white shadow-md">
+              {selected.length}
+            </span>
+            <button
+              type="button"
+              onClick={confirmSelection}
+              className="btn-talk relative h-12 px-6 rounded-full bg-gradient-to-r from-[#0C1B33] via-sky-700 to-cyan-500 text-white font-extrabold text-sm shadow-[0_12px_30px_rgba(2,132,199,0.5)] inline-flex items-center gap-2 cursor-pointer"
+            >
+              <span>Confirm</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={confirmSelection}
-            className="btn-talk h-10 px-5 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 text-[#0C1B33] font-extrabold text-xs sm:text-sm inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-          >
-            <span>Confirm</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
         </div>
       )}
     </section>

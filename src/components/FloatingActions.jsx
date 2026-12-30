@@ -10,7 +10,7 @@ function WhatsAppLogo({ className = 'w-7 h-7' }) {
   );
 }
 
-export default function FloatingActions({ settings, navigate }) {
+export default function FloatingActions({ settings, navigate, isBookPage = false }) {
   const waHref = buildWaLink(
     settings.whatsapp_raw,
     `Hello ${settings.company_name || 'ZH Technical Expert'}, I need maintenance service in Dubai.`
@@ -33,18 +33,20 @@ export default function FloatingActions({ settings, navigate }) {
 
       {/* BOTTOM-RIGHT (Desktop): Radiant Book Now Button + Official WhatsApp Logo */}
       <div className="hidden md:flex fixed bottom-6 right-6 z-50 flex-col items-end gap-3.5">
-        <div className="relative">
-          <span className="animate-radiate absolute inset-0 rounded-full bg-sky-400 pointer-events-none" />
-          <button
-            type="button"
-            onClick={() => navigate('/book')}
-            aria-label="Book Now"
-            className="btn-talk relative h-12 px-5 rounded-full bg-gradient-to-r from-[#0C1B33] via-sky-700 to-sky-500 text-white shadow-[0_10px_28px_rgba(2,132,199,0.45)] font-extrabold text-xs tracking-wide inline-flex items-center gap-2 cursor-pointer"
-          >
-            <CalendarCheck2 className="w-4 h-4 text-sky-200" />
-            <span>Book Now</span>
-          </button>
-        </div>
+        {!isBookPage && (
+          <div className="relative">
+            <span className="animate-radiate absolute inset-0 rounded-full bg-sky-400 pointer-events-none" />
+            <button
+              type="button"
+              onClick={() => navigate('/book')}
+              aria-label="Book Now"
+              className="btn-talk relative h-12 px-5 rounded-full bg-gradient-to-r from-[#0C1B33] via-sky-700 to-sky-500 text-white shadow-[0_10px_28px_rgba(2,132,199,0.45)] font-extrabold text-xs tracking-wide inline-flex items-center gap-2 cursor-pointer"
+            >
+              <CalendarCheck2 className="w-4 h-4 text-sky-200" />
+              <span>Book Now</span>
+            </button>
+          </div>
+        )}
 
         <a
           href={waHref}

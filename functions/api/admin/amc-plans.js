@@ -28,14 +28,15 @@ export async function onRequestPost({ request, env }) {
   const subtitle = sanitizeText(b?.subtitle, 120);
   const price_note = sanitizeText(b?.price_note || 'Confirm with Hassan', 100);
   const badge = sanitizeText(b?.badge, 40);
+  const billing_cycle = ['monthly', 'annual', 'custom'].includes(b?.billing_cycle) ? b.billing_cycle : 'annual';
   const features_json = JSON.stringify(parseFeatures(b?.features || b?.features_text));
   const is_popular = b?.is_popular ? 1 : 0;
   if (!name || !slug) return jsonResponse({ error: 'Plan name required.' }, 400);
 
   const now = Math.floor(Date.now() / 1000);
   await env.DB
-    .prepare('INSERT INTO amc_plans (slug, name, subtitle, price_note, badge, features_json, is_popular, sort_order, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 50, 1, ?)')
-    .bind(slug, name, subtitle, price_note, badge, features_json, is_popular, now)
+    .prepare('INSERT INTO amc_plans (slug, name, subtitle, price_note, badge, billing_cycle, features_json, is_popular, sort_order, is_active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 50, 1, ?)')
+    .bind(slug, name, subtitle, price_note, badge, billing_cycle, features_json, is_popular, now)
     .run();
 
   await bumpDataVersion(env);
@@ -54,6 +55,7 @@ export async function onRequestPut({ request, env }) {
   const subtitle = sanitizeText(b?.subtitle, 120);
   const price_note = sanitizeText(b?.price_note || 'Confirm with Hassan', 100);
   const badge = sanitizeText(b?.badge, 40);
+  const billing_cycle = ['monthly', 'annual', 'custom'].includes(b?.billing_cycle) ? b.billing_cycle : 'annual';
   const features_json = JSON.stringify(parseFeatures(b?.features || b?.features_text));
   const is_popular = b?.is_popular ? 1 : 0;
   const is_active = b?.is_active === false || b?.is_active === 0 ? 0 : 1;
@@ -61,8 +63,8 @@ export async function onRequestPut({ request, env }) {
 
   const now = Math.floor(Date.now() / 1000);
   await env.DB
-    .prepare('UPDATE amc_plans SET name = ?, subtitle = ?, price_note = ?, badge = ?, features_json = ?, is_popular = ?, is_active = ?, updated_at = ? WHERE id = ?')
-    .bind(name, subtitle, price_note, badge, features_json, is_popular, is_active, now, id)
+    .prepare('UPDATE amc_plans SET name = ?, subtitle = ?, price_note = ?, badge = ?, billing_cycle = ?, features_json = ?, is_popular = ?, is_active = ?, updated_at = ? WHERE id = ?')
+    .bind(name, subtitle, price_note, badge, billing_cycle, features_json, is_popular, is_active, now, id)
     .run();
 
   await bumpDataVersion(env);

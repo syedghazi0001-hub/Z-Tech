@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS amc_plans (
   subtitle TEXT NOT NULL DEFAULT '',
   price_note TEXT NOT NULL DEFAULT 'Confirm with Hassan',
   badge TEXT NOT NULL DEFAULT '',
+  billing_cycle TEXT NOT NULL DEFAULT 'annual',
   features_json TEXT NOT NULL DEFAULT '[]',
   is_popular INTEGER NOT NULL DEFAULT 0,
   sort_order INTEGER NOT NULL DEFAULT 100,

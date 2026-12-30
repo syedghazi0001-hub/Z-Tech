@@ -52,6 +52,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
   const [pkgCatFilter, setPkgCatFilter] = useState('');
   const [pkgTypeFilter, setPkgTypeFilter] = useState('all');
   const [pkgSearch, setPkgSearch] = useState('');
+  const [pkgNameFilter, setPkgNameFilter] = useState('all');
   const [stats, setStats] = useState({ total: 0, byStatus: {}, logs: [] });
   const [settings, setSettings] = useState({});
   const [categories, setCategories] = useState([]);
@@ -647,6 +648,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
             const catMap = Object.fromEntries(categories.map((c) => [c.slug, c.name]));
             const filteredPkg = allPkg.filter((b) => {
               if (pkgTypeFilter !== 'all' && b.booking_type !== pkgTypeFilter) return false;
+              if (pkgNameFilter !== 'all' && !String(b.service || '').toLowerCase().includes(pkgNameFilter.toLowerCase())) return false;
               if (pkgCatFilter && b.category_slug !== pkgCatFilter) return false;
               if (pkgSearch.trim()) {
                 const q = pkgSearch.toLowerCase();
@@ -657,6 +659,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
             const countMonthly = allPkg.filter((b) => b.booking_type === 'monthly').length;
             const countAnnual = allPkg.filter((b) => b.booking_type === 'amc').length;
             const countCustom = allPkg.filter((b) => b.booking_type === 'package').length;
+            const pkgNameOptions = Array.from(new Set([...amcPlans.map((p) => p.name), ...allPkg.map((b) => b.service)].filter(Boolean)));
 
             return (
               <div className="space-y-5">
@@ -694,6 +697,16 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
                       <option value="monthly">Monthly Package</option>
                       <option value="amc">Annual Plan (AMC)</option>
                       <option value="package">Custom Package</option>
+                    </select>
+                    <select
+                      value={pkgNameFilter}
+                      onChange={(e) => setPkgNameFilter(e.target.value)}
+                      className="h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold max-w-[220px]"
+                    >
+                      <option value="all">All Package Names</option>
+                      {pkgNameOptions.map((n) => (
+                        <option key={n} value={n}>{n}</option>
+                      ))}
                     </select>
                   </div>
                   <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
@@ -772,7 +785,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
           {tab === 'amc' && (
             <div className="space-y-4">
               <div className="flex justify-end">
-                <button type="button" onClick={() => setEditor({ type: 'amc', isNew: true, data: { name: '', subtitle: '', price_note: 'Confirm with Hassan', badge: '', features_text: '', is_popular: 0, is_active: 1 } })} className="h-10 px-4 rounded-lg bg-[#0C1B33] hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                <button type="button" onClick={() => setEditor({ type: 'amc', isNew: true, data: { name: '', subtitle: '', price_note: 'Confirm with Hassan', badge: '', billing_cycle: 'annual', features_text: '', is_popular: 0, is_active: 1 } })} className="h-10 px-4 rounded-lg bg-[#0C1B33] hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
                   <Plus className="w-4 h-4" /> Add New AMC Plan
                 </button>
               </div>
@@ -781,6 +794,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
                   <thead>
                     <tr className="bg-[#0C1B33] text-white text-xs uppercase">
                       <th className="px-5 py-3.5">Plan Name</th>
+                      <th className="px-5 py-3.5">Cycle</th>
                       <th className="px-5 py-3.5">Subtitle</th>
                       <th className="px-5 py-3.5">Price Note</th>
                       <th className="px-5 py-3.5">Features</th>
@@ -791,6 +805,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
                     {amcPlans.map((p) => (
                       <tr key={p.id} className="hover:bg-slate-50">
                         <td className="px-5 py-3 font-bold text-[#0C1B33]">{p.name}</td>
+                        <td className="px-5 py-3 text-xs font-bold uppercase text-sky-700">{p.billing_cycle || 'annual'}</td>
                         <td className="px-5 py-3 text-xs text-slate-600">{p.subtitle}</td>
                         <td className="px-5 py-3 text-xs font-semibold text-slate-700">{p.price_note}</td>
                         <td className="px-5 py-3 text-xs text-slate-500">{safeParseList(p.features_json).length} items</td>
@@ -1169,7 +1184,12 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
                 <>
                   <input required value={editor.data.name || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, name: e.target.value } })} placeholder="Plan Name *" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
                   <input value={editor.data.subtitle || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, subtitle: e.target.value } })} placeholder="Subtitle (e.g. Villas & Townhouses)" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <select value={editor.data.billing_cycle || 'annual'} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, billing_cycle: e.target.value } })} className="w-full h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold">
+                      <option value="annual">Annual (Yearly)</option>
+                      <option value="monthly">Monthly</option>
+                      <option value="custom">Custom Package</option>
+                    </select>
                     <input value={editor.data.price_note || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, price_note: e.target.value } })} placeholder="Price Note" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
                     <input value={editor.data.badge || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, badge: e.target.value } })} placeholder="Badge (e.g. Most Popular)" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
                   </div>

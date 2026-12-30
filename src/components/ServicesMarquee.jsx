@@ -12,7 +12,7 @@ export default function ServicesMarquee({ services, navigate }) {
       autoScroll
       globalKeyboard
       ariaLabel="Featured technical services"
-      trackClassName="gap-5 sm:gap-6 px-5 sm:px-14 py-9"
+      trackClassName="gap-6 px-8 sm:px-16 py-12"
       itemKey={(s, idx) => `${s.slug}-${idx}`}
       renderItem={(s, idx, isSelected) => (
         <article

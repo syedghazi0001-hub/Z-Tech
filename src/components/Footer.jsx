@@ -12,9 +12,13 @@ export default function Footer({ settings, services, areas, navigate }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
           <div>
             <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-9 h-9 rounded-lg bg-sky-500 flex items-center justify-center">
-                <span className="font-display font-extrabold text-white text-sm">ZH</span>
-              </div>
+              {settings.logo_url ? (
+                <img src={settings.logo_url} alt={settings.company_name} className="w-9 h-9 rounded-lg object-cover bg-white" />
+              ) : (
+                <div className="w-9 h-9 rounded-lg bg-sky-500 flex items-center justify-center">
+                  <span className="font-display font-extrabold text-white text-sm">ZH</span>
+                </div>
+              )}
               <span className="font-display font-extrabold text-white text-lg">{settings.company_name}</span>
             </div>
             <p className="text-sm text-slate-400 leading-relaxed">24/7 home, villa, and commercial technical maintenance across Dubai.</p>
@@ -25,15 +29,20 @@ export default function Footer({ settings, services, areas, navigate }) {
           </div>
 
           <div>
-            <h4 className="font-display font-bold text-white text-sm uppercase tracking-wider mb-4">Core Services</h4>
+            <h4 className="font-display font-bold text-white text-sm uppercase tracking-wider mb-4">Services</h4>
             <ul className="space-y-2.5 text-sm">
               {featured.map((s) => (
                 <li key={s.slug}>
-                  <button type="button" onClick={() => navigate(`/service/${s.slug}`)} className="hover:text-sky-300 text-left">
+                  <button type="button" onClick={() => navigate(`/service/${s.slug}`)} className="hover:text-sky-300 text-left cursor-pointer">
                     {s.page_title}
                   </button>
                 </li>
               ))}
+              <li>
+                <button type="button" onClick={() => navigate('/services')} className="text-sky-400 font-semibold hover:text-sky-300 text-left cursor-pointer">
+                  View All Services &rarr;
+                </button>
+              </li>
             </ul>
           </div>
 
@@ -42,7 +51,7 @@ export default function Footer({ settings, services, areas, navigate }) {
             <ul className="space-y-2.5 text-sm">
               {areas.slice(0, 6).map((a) => (
                 <li key={a.slug}>
-                  <button type="button" onClick={() => navigate(`/area/${a.slug}`)} className="hover:text-sky-300 text-left">
+                  <button type="button" onClick={() => navigate(`/area/${a.slug}`)} className="hover:text-sky-300 text-left cursor-pointer">
                     {a.name}
                   </button>
                 </li>
@@ -57,10 +66,16 @@ export default function Footer({ settings, services, areas, navigate }) {
                 <Phone className="w-4 h-4 text-sky-400" />
                 {settings.phone_display}
               </a>
-              <a href={waHref} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-emerald-400 font-semibold hover:text-emerald-300">
+              <a href={waHref} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-emerald-400 font-semibold hover:text-emerald-300">
                 <MessageCircle className="w-4 h-4" />
                 WhatsApp Support
               </a>
+            </div>
+            <div className="mt-5 pt-4 border-t border-white/10 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-400">
+              <button type="button" onClick={() => navigate('/privacy')} className="hover:text-white cursor-pointer">Privacy Policy</button>
+              <button type="button" onClick={() => navigate('/terms')} className="hover:text-white cursor-pointer">Terms</button>
+              <button type="button" onClick={() => navigate('/warranty')} className="hover:text-white cursor-pointer">Warranty</button>
+              <button type="button" onClick={() => navigate('/amc')} className="hover:text-white cursor-pointer">Annual Plans</button>
             </div>
           </div>
         </div>

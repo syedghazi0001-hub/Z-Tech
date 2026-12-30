@@ -53,9 +53,25 @@ const STATUS_DOT = {
 };
 
 export default function HomePage({ data, navigate }) {
-  const { categories = [], services = [], areas = [], faqs = [], technicians = [], amc_plans = [], settings = {} } = data;
+  const { categories = [], services = [], areas = [], faqs = [], technicians = [], amc_plans = [], projects = [], settings = {} } = data;
   const [openFaq, setOpenFaq] = useState(0);
-  const [activeGallery, setActiveGallery] = useState(GALLERY_ITEMS[0]);
+  const galleryList = useMemo(() => {
+    if (projects && projects.length > 0) {
+      return projects.map((p) => ({
+        id: String(p.id),
+        title: p.title,
+        tag: p.tag || 'Project',
+        description: p.description || '',
+        thumb: p.after_image_url || '/images/renovation-after.jpg',
+        beforeImg: p.before_image_url || '',
+        afterImg: p.after_image_url || '/images/renovation-after.jpg',
+        isPair: Boolean(p.is_pair && p.before_image_url)
+      }));
+    }
+    return GALLERY_ITEMS;
+  }, [projects]);
+  const [activeGalleryId, setActiveGalleryId] = useState('');
+  const activeGallery = galleryList.find((g) => g.id === activeGalleryId) || galleryList[0];
   const [activeCat, setActiveCat] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -234,7 +250,7 @@ export default function HomePage({ data, navigate }) {
               items={more}
               autoScroll
               ariaLabel="Specialist services"
-              trackClassName="gap-4 sm:gap-5 px-5 sm:px-14 py-9"
+              trackClassName="gap-6 px-8 sm:px-16 py-12"
               itemKey={(s, idx) => `${s.slug}-${idx}`}
               renderItem={(s, idx, isSelected) => (
                 <article
@@ -318,9 +334,9 @@ export default function HomePage({ data, navigate }) {
               { id: 2, name: 'Villa Complete Care', subtitle: 'Townhouses & Villas', features: ['3 AC services across all zones', '2 plumbing & electrical audits', 'Water tank sanitization check'], is_popular: true },
               { id: 3, name: 'Commercial Pro', subtitle: 'Offices & Retail', features: ['Quarterly HVAC deep service', 'Off-hours visit scheduling', 'Monthly maintenance report'], is_popular: false }
             ]}
-            autoScroll={false}
+            autoScroll
             ariaLabel="Annual maintenance contract plans"
-            trackClassName="gap-4 sm:gap-5 px-5 sm:px-14 py-8 justify-start md:justify-center"
+            trackClassName="gap-6 px-8 sm:px-16 py-12"
             itemKey={(p, idx) => p.id || `${p.name}-${idx}`}
             renderItem={(p, idx, isSelected) => {
               const Icon = idx === 1 ? Sparkles : idx === 2 ? Building2 : Home;
@@ -421,7 +437,7 @@ export default function HomePage({ data, navigate }) {
             items={technicians}
             autoScroll
             ariaLabel="Our field specialists"
-            trackClassName="gap-4 sm:gap-5 px-5 sm:px-14 py-8"
+            trackClassName="gap-6 px-8 sm:px-16 py-12"
             itemKey={(t, idx) => t.id || `${t.name}-${idx}`}
             renderItem={(t, idx, isSelected) => {
               const catLabel = t.category_slug === 'all'
@@ -534,14 +550,14 @@ export default function HomePage({ data, navigate }) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <Reveal variant="left" className="lg:col-span-8">
               {activeGallery.isPair ? (
-                <BeforeAfterSlider />
+                <BeforeAfterSlider beforeSrc={activeGallery.beforeImg} afterSrc={activeGallery.afterImg} title={activeGallery.title} description={activeGallery.description} />
               ) : (
                 <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-lg">
                   <div className="aspect-[4/3] w-full bg-slate-100 relative overflow-hidden">
                     <img src={activeGallery.thumb} alt={activeGallery.title} className="w-full h-full object-cover" />
                     <button
                       type="button"
-                      onClick={() => setActiveGallery(GALLERY_ITEMS[0])}
+                      onClick={() => setActiveGalleryId(galleryList.find((g) => g.isPair)?.id || galleryList[0]?.id || '')}
                       className="absolute bottom-4 right-4 px-4 py-2 rounded-full bg-[#0C1B33]/90 hover:bg-sky-600 text-white text-xs font-bold shadow-lg micro-press focus-ring cursor-pointer"
                     >
                       Open Before / After Pair
@@ -550,7 +566,7 @@ export default function HomePage({ data, navigate }) {
                   <div className="px-6 py-4 flex items-center justify-between gap-4">
                     <div>
                       <div className="font-display font-bold text-[#0C1B33] text-base">{activeGallery.title}</div>
-                      <div className="text-xs text-slate-500">Upload Before & After photos in Admin when Cloudinary is connected</div>
+                      <div className="text-xs text-slate-500">{activeGallery.description || 'Completed project by ZH Technical Expert'}</div>
                     </div>
                     <span className="text-xs font-bold text-sky-700 shrink-0">{activeGallery.tag}</span>
                   </div>
@@ -559,11 +575,11 @@ export default function HomePage({ data, navigate }) {
             </Reveal>
 
             <Reveal variant="right" className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-3.5">
-              {GALLERY_ITEMS.map((item) => (
+              {galleryList.map((item) => (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveGallery(item)}
+                  onClick={() => setActiveGalleryId(item.id)}
                   className={`group text-left flex items-center gap-3.5 p-2.5 rounded-2xl border transition-all micro-press focus-ring cursor-pointer ${
                     activeGallery.id === item.id
                       ? 'bg-[#0C1B33] border-[#0C1B33] text-white shadow-lg'

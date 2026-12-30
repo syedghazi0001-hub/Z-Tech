@@ -9,6 +9,7 @@ import BookPage from './pages/BookPage.jsx';
 import AmcPage from './pages/AmcPage.jsx';
 import ServicePage from './pages/ServicePage.jsx';
 import AreaPage from './pages/AreaPage.jsx';
+import LegalPage from './pages/LegalPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
 import { apiFetch } from './lib/api.js';
 
@@ -36,7 +37,8 @@ const FALLBACK = {
   areas: [],
   faqs: [],
   technicians: [],
-  amc_plans: []
+  amc_plans: [],
+  projects: []
 };
 
 export default function App() {
@@ -56,7 +58,8 @@ export default function App() {
           settings: { ...FALLBACK.settings, ...res.settings },
           categories: Array.isArray(res.categories) ? res.categories : [],
           technicians: Array.isArray(res.technicians) ? res.technicians : [],
-          amc_plans: Array.isArray(res.amc_plans) ? res.amc_plans : []
+          amc_plans: Array.isArray(res.amc_plans) ? res.amc_plans : [],
+          projects: Array.isArray(res.projects) ? res.projects : []
         });
       }
     } catch {
@@ -118,6 +121,12 @@ export default function App() {
         />
       </div>
     );
+  } else if (loc.pathname === '/privacy' || loc.pathname === '/privacy/') {
+    view = <div className="pt-16"><LegalPage type="privacy" settings={data.settings} navigate={navigate} /></div>;
+  } else if (loc.pathname === '/terms' || loc.pathname === '/terms/') {
+    view = <div className="pt-16"><LegalPage type="terms" settings={data.settings} navigate={navigate} /></div>;
+  } else if (loc.pathname === '/warranty' || loc.pathname === '/warranty/') {
+    view = <div className="pt-16"><LegalPage type="warranty" settings={data.settings} navigate={navigate} /></div>;
   } else if (loc.pathname.startsWith('/amc')) {
     view = (
       <div className="pt-16">

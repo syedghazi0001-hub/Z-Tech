@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ShieldCheck, LogOut, RefreshCw, Download, Trash2, MessageCircle, Plus, Save,
   CalendarCheck2, Users, Wrench, MapPin, HelpCircle, Phone, FileText, Layers,
-  PanelLeftClose, PanelLeftOpen, Menu, X, ExternalLink, Eye, Pencil, CheckCircle2, ClipboardList
+  PanelLeftClose, PanelLeftOpen, Menu, X, ExternalLink, Eye, Pencil, CheckCircle2, ClipboardList, Image as ImageIcon
 } from 'lucide-react';
 import { apiFetch, buildWaLink } from '../lib/api.js';
 import ImageUploadField from '../components/ImageUploadField.jsx';
@@ -13,6 +13,7 @@ const SIDEBAR_ITEMS = [
   { id: 'services', label: 'Services', icon: Wrench },
   { id: 'technicians', label: 'Technicians', icon: Users },
   { id: 'amc', label: 'AMC Plans', icon: ClipboardList },
+  { id: 'projects', label: 'Recent Work', icon: ImageIcon },
   { id: 'areas', label: 'Areas', icon: MapPin },
   { id: 'faqs', label: 'FAQs', icon: HelpCircle },
   { id: 'contact', label: 'Contact & Logo', icon: Phone },
@@ -53,6 +54,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
   const [services, setServices] = useState([]);
   const [technicians, setTechnicians] = useState([]);
   const [amcPlans, setAmcPlans] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [areas, setAreas] = useState([]);
   const [faqs, setFaqs] = useState([]);
 
@@ -91,7 +93,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
   }, [loginCooldown]);
 
   const loadAll = async () => {
-    const [bRes, sRes, stRes, cRes, svRes, tRes, pRes, aRes, fRes] = await Promise.all([
+    const [bRes, sRes, stRes, cRes, svRes, tRes, pRes, prRes, aRes, fRes] = await Promise.all([
       apiFetch('/api/admin/bookings'),
       apiFetch('/api/admin/stats'),
       apiFetch('/api/admin/settings'),
@@ -99,6 +101,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
       apiFetch('/api/admin/services'),
       apiFetch('/api/admin/technicians'),
       apiFetch('/api/admin/amc-plans'),
+      apiFetch('/api/admin/projects'),
       apiFetch('/api/admin/areas'),
       apiFetch('/api/admin/faqs')
     ]);
@@ -109,6 +112,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
     setServices(svRes.services || []);
     setTechnicians(tRes.technicians || []);
     setAmcPlans(pRes.plans || []);
+    setProjects(prRes.projects || []);
     setAreas(aRes.areas || []);
     setFaqs(fRes.faqs || []);
     setLastSynced(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
@@ -270,6 +274,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
       service: '/api/admin/services',
       technician: '/api/admin/technicians',
       amc: '/api/admin/amc-plans',
+      project: '/api/admin/projects',
       area: '/api/admin/areas',
       faq: '/api/admin/faqs'
     };
@@ -671,6 +676,62 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
             </div>
           )}
 
+
+          {/* TAB: RECENT WORK (BEFORE / AFTER GALLERY) */}
+          {tab === 'projects' && (
+            <div className="space-y-4">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setEditor({ type: 'project', isNew: true, data: { title: '', tag: 'Before / After Pair', description: '', before_image_url: '', after_image_url: '', is_pair: 1, sort_order: 10, is_active: 1 } })}
+                  className="h-10 px-4 rounded-lg bg-[#0C1B33] hover:bg-sky-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" /> Add New Project
+                </button>
+              </div>
+              <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-[#0C1B33] text-white text-xs uppercase">
+                      <th className="px-5 py-3.5">Before</th>
+                      <th className="px-5 py-3.5">After / Main</th>
+                      <th className="px-5 py-3.5">Title</th>
+                      <th className="px-5 py-3.5">Tag</th>
+                      <th className="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 text-sm">
+                    {projects.map((pr) => (
+                      <tr key={pr.id} className="hover:bg-slate-50">
+                        <td className="px-5 py-3">
+                          {pr.before_image_url ? (
+                            <img src={pr.before_image_url} alt="Before" className="w-16 h-11 rounded-lg object-cover border border-slate-200" />
+                          ) : (
+                            <span className="text-[11px] text-slate-400">Single</span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3">
+                          <img src={pr.after_image_url || '/images/renovation-after.jpg'} alt="After" className="w-16 h-11 rounded-lg object-cover border border-slate-200" />
+                        </td>
+                        <td className="px-5 py-3 font-bold text-[#0C1B33]">
+                          <div>{pr.title}</div>
+                          {pr.description && <div className="text-[11px] font-normal text-slate-500 line-clamp-1">{pr.description}</div>}
+                        </td>
+                        <td className="px-5 py-3 text-xs font-semibold text-sky-700">{pr.tag}</td>
+                        <td className="px-5 py-3">
+                          <div className="flex justify-end gap-2">
+                            <button type="button" onClick={() => setEditor({ type: 'project', isNew: false, data: { ...pr } })} className="h-8 px-3 rounded-lg border border-slate-300 text-xs font-bold text-[#0C1B33] hover:bg-slate-100 inline-flex items-center gap-1 cursor-pointer"><Pencil className="w-3.5 h-3.5" /> Edit</button>
+                            <button type="button" onClick={() => deleteRow('/api/admin/projects', pr.id, 'Project')} className="h-8 w-8 rounded-lg border border-red-200 text-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           {/* TAB: AREAS */}
           {tab === 'areas' && (
             <div className="space-y-4">
@@ -923,7 +984,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55">
           <form onSubmit={saveEditor} className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full overflow-hidden">
             <div className="px-6 py-4 bg-[#0C1B33] text-white flex items-center justify-between">
-              <h2 className="font-display font-bold text-base capitalize">{editor.isNew ? 'Add New' : 'Edit'} {editor.type === 'amc' ? 'AMC Plan' : editor.type}</h2>
+              <h2 className="font-display font-bold text-base capitalize">{editor.isNew ? 'Add New' : 'Edit'} {editor.type === 'amc' ? 'AMC Plan' : editor.type === 'project' ? 'Recent Work Project' : editor.type}</h2>
               <button type="button" onClick={() => setEditor(null)} className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
@@ -982,6 +1043,22 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
                   </div>
                   <textarea rows={4} value={editor.data.features_text || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, features_text: e.target.value } })} placeholder="Features (one per line)" className="w-full p-3 rounded-lg border border-slate-300 text-sm" />
                   <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700"><input type="checkbox" checked={Boolean(editor.data.is_popular)} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, is_popular: e.target.checked ? 1 : 0 } })} /> Highlight as Popular Plan</label>
+                </>
+              )}
+              {editor.type === 'project' && (
+                <>
+                  <input required value={editor.data.title || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, title: e.target.value } })} placeholder="Project Title (e.g. Marina Villa Repainting) *" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input value={editor.data.tag || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, tag: e.target.value } })} placeholder="Tag (e.g. Before / After Pair)" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                    <input type="number" value={editor.data.sort_order ?? 10} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, sort_order: Number(e.target.value) } })} placeholder="Sort Order" className="w-full h-11 px-3.5 rounded-lg border border-slate-300 text-sm" />
+                  </div>
+                  <textarea rows={2} value={editor.data.description || ''} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, description: e.target.value } })} placeholder="Short project details shown on the website" className="w-full p-3 rounded-lg border border-slate-300 text-sm" />
+                  <ImageUploadField label="Before Image (optional for single photo)" value={editor.data.before_image_url || ''} onChange={(url) => setEditor({ ...editor, data: { ...editor.data, before_image_url: url } })} />
+                  <ImageUploadField label="After / Main Image *" value={editor.data.after_image_url || ''} onChange={(url) => setEditor({ ...editor, data: { ...editor.data, after_image_url: url } })} />
+                  <div className="flex gap-6 text-xs font-bold text-slate-700">
+                    <label className="inline-flex items-center gap-2"><input type="checkbox" checked={Boolean(editor.data.is_pair)} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, is_pair: e.target.checked ? 1 : 0 } })} /> Before / After Slider Pair</label>
+                    <label className="inline-flex items-center gap-2"><input type="checkbox" checked={editor.data.is_active !== 0} onChange={(e) => setEditor({ ...editor, data: { ...editor.data, is_active: e.target.checked ? 1 : 0 } })} /> Active</label>
+                  </div>
                 </>
               )}
               {editor.type === 'area' && (

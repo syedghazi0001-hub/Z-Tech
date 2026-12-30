@@ -256,7 +256,7 @@ export default function HowItWorksStory() {
   const [step, setStep] = useState(0);
 
   useEffect(() => {
-    const t = setInterval(() => setStep((s) => (s + 1) % STEPS.length), 5200);
+    const t = setInterval(() => setStep((s) => (s + 1) % STEPS.length), 3000);
     return () => clearInterval(t);
   }, []);
 

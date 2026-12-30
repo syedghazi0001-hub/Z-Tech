@@ -78,6 +78,19 @@ CREATE TABLE IF NOT EXISTS amc_plans (
   updated_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS recent_work (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  tag TEXT NOT NULL DEFAULT 'Project',
+  description TEXT NOT NULL DEFAULT '',
+  before_image_url TEXT NOT NULL DEFAULT '',
+  after_image_url TEXT NOT NULL DEFAULT '',
+  is_pair INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 100,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  updated_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS faqs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   question TEXT NOT NULL,
@@ -149,5 +162,6 @@ CREATE INDEX IF NOT EXISTS idx_services_sort ON services (featured DESC, sort_or
 CREATE INDEX IF NOT EXISTS idx_services_cat ON services (category_slug);
 CREATE INDEX IF NOT EXISTS idx_areas_sort ON areas (sort_order ASC);
 CREATE INDEX IF NOT EXISTS idx_tech_sort ON technicians (sort_order ASC);
+CREATE INDEX IF NOT EXISTS idx_recent_work_sort ON recent_work (sort_order ASC);
 CREATE INDEX IF NOT EXISTS idx_faqs_sort ON faqs (sort_order ASC);
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs (created_at DESC);

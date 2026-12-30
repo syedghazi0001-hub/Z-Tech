@@ -27,7 +27,7 @@ export default function ServicePage({ service, areas, settings, navigate }) {
                   <MessageCircle className="w-4 h-4" />
                   WhatsApp {service.name}
                 </a>
-                <button type="button" onClick={() => { navigate('/'); setTimeout(() => document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' }), 100); }} className="btn-primary-3d px-6 py-3.5 rounded-xl font-bold text-sm">
+                <button type="button" onClick={() => navigate(`/book?service=${encodeURIComponent(service.name)}`)} className="btn-primary-3d px-6 py-3.5 rounded-xl font-bold text-sm">
                   Free Site Visit Form
                 </button>
               </div>

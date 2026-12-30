@@ -24,10 +24,7 @@ export default function Header({ settings, navigate, isHome }) {
 
   const goBook = () => {
     setOpen(false);
-    navigate('/');
-    setTimeout(() => {
-      document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
-    }, 80);
+    navigate('/book');
   };
 
   return (
@@ -35,7 +32,7 @@ export default function Header({ settings, navigate, isHome }) {
       <div
         className={`pointer-events-auto max-w-6xl mx-auto h-14 sm:h-16 px-4 sm:px-6 rounded-full flex items-center justify-between gap-4 transition-all duration-300 ${
           solid
-            ? 'bg-white/92 backdrop-blur-xl border border-slate-200/90 shadow-lg shadow-slate-900/8 text-[#0C1B33]'
+            ? 'bg-white/94 backdrop-blur-xl border border-slate-200/90 shadow-lg shadow-slate-900/8 text-[#0C1B33]'
             : 'bg-white/25 backdrop-blur-xl border border-white/45 shadow-[0_8px_32px_rgba(0,0,0,0.12)] text-[#0C1B33]'
         }`}
       >
@@ -98,6 +95,9 @@ export default function Header({ settings, navigate, isHome }) {
               {label}
             </button>
           ))}
+          <button type="button" onClick={goBook} className="block w-full text-left px-4 py-2.5 rounded-xl font-semibold text-sm text-white bg-[#0C1B33]">
+            Book Now
+          </button>
           <button type="button" onClick={() => { setOpen(false); navigate('/admin'); }} className="block w-full text-left px-4 py-2.5 rounded-xl font-semibold text-sm text-sky-700 bg-sky-50">
             Admin Panel
           </button>

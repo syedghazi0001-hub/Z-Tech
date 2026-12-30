@@ -1,34 +1,22 @@
 import React, { useState } from 'react';
 import {
-  MessageCircle, ArrowRight, ShieldCheck, Users, Layers, Timer, Receipt, Award,
+  ArrowRight, ShieldCheck, Users, Layers, Timer, Receipt, Award,
   MapPin, ChevronRight, ChevronDown, MessageSquareQuote
 } from 'lucide-react';
 import Hero3D from '../components/Hero3D.jsx';
 import ServiceIcon from '../components/IconMap.jsx';
 import BeforeAfterSlider from '../components/BeforeAfterSlider.jsx';
-import BookingForm from '../components/BookingForm.jsx';
-import { buildWaLink } from '../lib/api.js';
 
 export default function HomePage({ data, navigate }) {
-  const { settings, services, areas, faqs } = data;
-  const [quickSvc, setQuickSvc] = useState(services[0]?.name || 'AC Repair & Maintenance');
-  const [quickArea, setQuickArea] = useState(areas[0]?.name || 'Dubai Marina');
-  const [prefill, setPrefill] = useState({ service: '', area: '' });
+  const { services, areas, faqs } = data;
   const [openFaq, setOpenFaq] = useState(0);
 
   const featured = services.filter((s) => s.featured);
   const more = services.filter((s) => !s.featured);
 
-  const bookService = (serviceName) => {
-    setPrefill({ service: serviceName, area: quickArea });
-    document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const quickWa = (e) => {
-    e.preventDefault();
-    const msg = `Hello ${settings.company_name}, I would like to book *${quickSvc}* in *${quickArea}*. Please share availability for a free site visit.`;
-    window.open(buildWaLink(settings.whatsapp_raw, msg), '_blank', 'noopener,noreferrer');
-  };
+  // Duplicate arrays seamlessly for infinite CSS marquee looping
+  const featuredLoop = [...featured, ...featured];
+  const moreLoop = [...more, ...more];
 
   const whyCards = [
     [ShieldCheck, 'Licensed & Insured', 'Vetted specialists following Dubai safety standards for villas, apartments, and offices.'],
@@ -41,96 +29,99 @@ export default function HomePage({ data, navigate }) {
 
   return (
     <div>
-      <Hero3D settings={settings} />
+      {/* 1. CLEAN FULL-BLEED HERO (Zero overlapping strip!) */}
+      <Hero3D settings={data.settings} navigate={navigate} />
 
-      <section className="relative z-20 -mt-10 sm:-mt-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto bg-white rounded-2xl shadow-2xl shadow-slate-900/12 border border-slate-200 p-4 sm:p-5">
-          <form onSubmit={quickWa} className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3 sm:gap-4 items-end">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Select Service</label>
-              <select value={quickSvc} onChange={(e) => setQuickSvc(e.target.value)} className="w-full h-12 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-[#0C1B33] focus:outline-none focus:ring-2 focus:ring-sky-500">
-                {services.map((s) => <option key={s.slug} value={s.name}>{s.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Dubai Area</label>
-              <select value={quickArea} onChange={(e) => setQuickArea(e.target.value)} className="w-full h-12 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-[#0C1B33] focus:outline-none focus:ring-2 focus:ring-sky-500">
-                {areas.map((a) => <option key={a.slug} value={a.name}>{a.name}</option>)}
-              </select>
-            </div>
-            <button type="submit" className="btn-wa-3d h-12 px-7 rounded-xl font-bold text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap">
-              <MessageCircle className="w-4 h-4" />
-              WhatsApp Quote
-            </button>
-          </form>
+      {/* 2. SERVICES — DUAL-ROW CONTINUOUS MARQUEE */}
+      <section id="services" className="py-16 sm:py-24 bg-white overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[#0C1B33]">Complete Technical Services</h2>
+            <p className="mt-2.5 text-slate-600 max-w-xl text-sm sm:text-base">
+              Hover any card to pause. Click a service to view its full page or tap Book Now to schedule immediately.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/book')}
+            className="text-sm font-bold text-sky-700 inline-flex items-center gap-1.5 border-b-2 border-sky-500 pb-1 self-start sm:self-auto cursor-pointer"
+          >
+            Book a technician
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </div>
-      </section>
 
-      <section id="services" className="py-16 sm:py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[#0C1B33]">Complete Technical Services</h2>
-              <p className="mt-2.5 text-slate-600 max-w-xl text-sm sm:text-base">Six core trades backed by ten specialist maintenance teams — one reliable call across Dubai.</p>
-            </div>
-            <a href="#booking" className="text-sm font-bold text-sky-700 inline-flex items-center gap-1.5 border-b-2 border-sky-500 pb-1 self-start sm:self-auto">
-              Request free site visit
-              <ArrowRight className="w-4 h-4" />
-            </a>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featured.map((s) => (
-              <article key={s.slug} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card-3d flex flex-col">
-                <button type="button" onClick={() => navigate(`/service/${s.slug}`)} className="aspect-[4/3] overflow-hidden bg-slate-100 photo-zoom w-full">
-                  <img src={s.image_url || '/images/service-ac.jpg'} alt={s.page_title} className="w-full h-full object-cover" loading="lazy" />
-                </button>
-                <div className="p-5 sm:p-6 flex flex-col flex-1">
-                  <div className="flex items-center gap-3 mb-2.5">
-                    <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center shrink-0">
-                      <ServiceIcon name={s.icon} />
+        {/* Row 1: Core 6 Featured Services Marquee */}
+        {featured.length > 0 && (
+          <div className="marquee-wrapper py-2">
+            <div className="marquee-track gap-6 pr-6">
+              {featuredLoop.map((s, idx) => (
+                <article
+                  key={`${s.slug}-${idx}`}
+                  className="w-[300px] sm:w-[340px] shrink-0 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm card-3d flex flex-col"
+                >
+                  <button type="button" onClick={() => navigate(`/service/${s.slug}`)} className="aspect-[16/10] overflow-hidden bg-slate-100 photo-zoom w-full">
+                    <img src={s.image_url || '/images/service-ac.jpg'} alt={s.page_title} className="w-full h-full object-cover" loading="lazy" />
+                  </button>
+                  <div className="p-5 flex flex-col flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center shrink-0">
+                        <ServiceIcon name={s.icon} className="w-4 h-4" />
+                      </div>
+                      <h3 className="font-display font-bold text-base text-[#0C1B33] truncate">
+                        <button type="button" onClick={() => navigate(`/service/${s.slug}`)} className="text-left hover:text-sky-600">
+                          {s.name}
+                        </button>
+                      </h3>
                     </div>
-                    <h3 className="font-display font-bold text-lg text-[#0C1B33]">
-                      <button type="button" onClick={() => navigate(`/service/${s.slug}`)} className="text-left hover:text-sky-600">{s.name}</button>
-                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-2 flex-1">{s.short_desc}</p>
+                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                      <button type="button" onClick={() => navigate(`/service/${s.slug}`)} className="text-xs font-bold text-sky-700 inline-flex items-center gap-1 hover:text-sky-900">
+                        Details
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                      <button type="button" onClick={() => navigate(`/book?service=${encodeURIComponent(s.name)}`)} className="btn-primary-3d px-4 py-1.5 rounded-lg font-bold text-xs cursor-pointer">
+                        Book Now
+                      </button>
+                    </div>
                   </div>
-                  <p className="text-sm text-slate-600 leading-relaxed flex-1">{s.short_desc}</p>
-                  <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-                    <button type="button" onClick={() => navigate(`/service/${s.slug}`)} className="text-xs font-bold text-sky-700 inline-flex items-center gap-1 hover:text-sky-900">
-                      View page
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                    <button type="button" onClick={() => bookService(s.name)} className="btn-primary-3d px-4 py-2 rounded-lg font-bold text-xs">
-                      Book
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              ))}
+            </div>
           </div>
+        )}
 
-          {more.length > 0 && (
-            <div className="mt-12 pt-10 border-t border-slate-200">
-              <h3 className="font-display font-bold text-xl sm:text-2xl text-[#0C1B33] mb-6">More Specialist Services</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                {more.map((s) => (
-                  <article key={s.slug} className="bg-[#F4F7FB] hover:bg-white rounded-xl border border-slate-200 p-4 card-3d flex flex-col">
-                    <div className="w-9 h-9 rounded-lg bg-[#0C1B33] text-sky-300 flex items-center justify-center mb-3">
+        {/* Row 2: 10 Specialist Services Opposite-Direction Marquee */}
+        {more.length > 0 && (
+          <div className="marquee-wrapper mt-6 py-2">
+            <div className="marquee-track-reverse gap-4 pr-4">
+              {moreLoop.map((s, idx) => (
+                <article
+                  key={`${s.slug}-m-${idx}`}
+                  className="w-[240px] sm:w-[260px] shrink-0 bg-[#F4F7FB] hover:bg-white rounded-2xl border border-slate-200 p-4 card-3d flex flex-col"
+                >
+                  <div className="flex items-center gap-2.5 mb-2">
+                    <div className="w-9 h-9 rounded-lg bg-[#0C1B33] text-sky-300 flex items-center justify-center shrink-0">
                       <ServiceIcon name={s.icon} className="w-4 h-4" />
                     </div>
-                    <h4 className="font-display font-bold text-sm text-[#0C1B33]">{s.name}</h4>
-                    <p className="mt-1.5 text-xs text-slate-600 leading-relaxed flex-1">{s.short_desc}</p>
-                    <button type="button" onClick={() => bookService(s.name)} className="mt-4 w-full h-9 rounded-lg border border-slate-300 bg-white hover:bg-[#0C1B33] hover:text-white text-xs font-bold text-[#0C1B33] transition-colors">
-                      Book Now
-                    </button>
-                  </article>
-                ))}
-              </div>
+                    <h4 className="font-display font-bold text-sm text-[#0C1B33] truncate">{s.name}</h4>
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed line-clamp-2 flex-1">{s.short_desc}</p>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/book?service=${encodeURIComponent(s.name)}`)}
+                    className="mt-3 w-full h-9 rounded-lg border border-slate-300 bg-white hover:bg-[#0C1B33] hover:text-white text-xs font-bold text-[#0C1B33] transition-colors cursor-pointer"
+                  >
+                    Book Now
+                  </button>
+                </article>
+              ))}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
+      {/* 3. WHY CHOOSE US */}
       <section id="why-us" className="py-16 sm:py-24 bg-[#0C1B33] text-white relative overflow-hidden">
         <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: 'linear-gradient(to right, #38BDF8 1px, transparent 1px), linear-gradient(to bottom, #38BDF8 1px, transparent 1px)', backgroundSize: '48px 48px' }} />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -152,6 +143,7 @@ export default function HomePage({ data, navigate }) {
         </div>
       </section>
 
+      {/* 4. HOW IT WORKS */}
       <section id="how-it-works" className="py-16 sm:py-24 bg-[#F4F7FB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-14">
@@ -177,6 +169,7 @@ export default function HomePage({ data, navigate }) {
         </div>
       </section>
 
+      {/* 5. AREAS */}
       <section id="areas" className="py-16 sm:py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-5">
@@ -188,7 +181,7 @@ export default function HomePage({ data, navigate }) {
           </div>
           <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3.5">
             {areas.map((a) => (
-              <button key={a.slug} type="button" onClick={() => navigate(`/area/${a.slug}`)} className="group bg-[#F4F7FB] hover:bg-[#0C1B33] border border-slate-200 hover:border-[#0C1B33] rounded-xl px-4 py-4 flex items-center justify-between gap-2 card-3d text-left">
+              <button key={a.slug} type="button" onClick={() => navigate(`/area/${a.slug}`)} className="group bg-[#F4F7FB] hover:bg-[#0C1B33] border border-slate-200 hover:border-[#0C1B33] rounded-xl px-4 py-4 flex items-center justify-between gap-2 card-3d text-left cursor-pointer">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <MapPin className="w-4 h-4 text-sky-600 group-hover:text-sky-300 shrink-0" />
                   <span className="font-display font-bold text-sm text-[#0C1B33] group-hover:text-white truncate">{a.name}</span>
@@ -200,6 +193,7 @@ export default function HomePage({ data, navigate }) {
         </div>
       </section>
 
+      {/* 6. GALLERY */}
       <section id="gallery" className="py-16 sm:py-24 bg-[#F4F7FB]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-10">
@@ -219,6 +213,7 @@ export default function HomePage({ data, navigate }) {
         </div>
       </section>
 
+      {/* 7. REVIEWS (Honest Slots Only) */}
       <section className="py-16 sm:py-20 bg-white border-y border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-10">
@@ -239,6 +234,7 @@ export default function HomePage({ data, navigate }) {
         </div>
       </section>
 
+      {/* 8. FAQ */}
       <section id="faq" className="py-16 sm:py-24 bg-[#F4F7FB]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
@@ -259,7 +255,20 @@ export default function HomePage({ data, navigate }) {
         </div>
       </section>
 
-      <BookingForm services={services} areas={areas} prefillService={prefill.service} prefillArea={prefill.area} navigate={navigate} />
+      {/* 9. CLEAN CTA BAND -> /book */}
+      <section className="py-16 bg-[#0C1B33] text-white text-center px-4">
+        <div className="max-w-2xl mx-auto">
+          <h2 className="font-display font-extrabold text-3xl sm:text-4xl">Ready to book your free site visit?</h2>
+          <p className="mt-3 text-slate-300 text-sm sm:text-base">Open our booking page to choose your service, share your Dubai location, and confirm on WhatsApp.</p>
+          <button
+            type="button"
+            onClick={() => navigate('/book')}
+            className="mt-7 px-8 h-13 py-3.5 rounded-full bg-white text-[#0C1B33] font-bold text-sm sm:text-base shadow-xl hover:bg-sky-50 transition-colors cursor-pointer"
+          >
+            Go to Booking Page
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

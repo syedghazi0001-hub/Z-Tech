@@ -3,6 +3,7 @@ import Header from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
 import MobileStickyBar from './components/MobileStickyBar.jsx';
 import HomePage from './pages/HomePage.jsx';
+import BookPage from './pages/BookPage.jsx';
 import ServicePage from './pages/ServicePage.jsx';
 import AreaPage from './pages/AreaPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
@@ -26,7 +27,10 @@ const FALLBACK = {
 };
 
 export default function App() {
-  const [path, setPath] = useState(() => window.location.pathname || '/');
+  const [loc, setLoc] = useState(() => ({
+    pathname: window.location.pathname || '/',
+    search: window.location.search || ''
+  }));
   const [data, setData] = useState(FALLBACK);
 
   const loadBootstrap = async () => {
@@ -40,29 +44,43 @@ export default function App() {
 
   useEffect(() => {
     loadBootstrap();
-    const onPop = () => setPath(window.location.pathname || '/');
+    const onPop = () => setLoc({ pathname: window.location.pathname || '/', search: window.location.search || '' });
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
   const navigate = (to) => {
-    if (to !== window.location.pathname) {
-      window.history.pushState({}, '', to);
-      setPath(to);
-    }
+    const [pathname, rawSearch] = to.split('?');
+    const search = rawSearch ? `?${rawSearch}` : '';
+    window.history.pushState({}, '', to);
+    setLoc({ pathname: pathname || '/', search });
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
-  const isHome = path === '/' || path === '';
+  const params = new URLSearchParams(loc.search);
+  const isHome = loc.pathname === '/' || loc.pathname === '';
+
   let view;
-  if (path.startsWith('/admin')) {
+  if (loc.pathname.startsWith('/admin')) {
     view = <div className="pt-20"><AdminPage onRefreshPublic={loadBootstrap} navigate={navigate} /></div>;
-  } else if (path.startsWith('/service/')) {
-    const slug = path.replace('/service/', '').split('/')[0];
+  } else if (loc.pathname.startsWith('/book')) {
+    view = (
+      <div className="pt-16">
+        <BookPage
+          services={data.services}
+          areas={data.areas}
+          prefillService={params.get('service') || ''}
+          prefillArea={params.get('area') || ''}
+          navigate={navigate}
+        />
+      </div>
+    );
+  } else if (loc.pathname.startsWith('/service/')) {
+    const slug = loc.pathname.replace('/service/', '').split('/')[0];
     const svc = data.services.find((s) => s.slug === slug);
     view = svc ? <div className="pt-20"><ServicePage service={svc} areas={data.areas} settings={data.settings} navigate={navigate} /></div> : <HomePage data={data} navigate={navigate} />;
-  } else if (path.startsWith('/area/')) {
-    const slug = path.replace('/area/', '').split('/')[0];
+  } else if (loc.pathname.startsWith('/area/')) {
+    const slug = loc.pathname.replace('/area/', '').split('/')[0];
     const area = data.areas.find((a) => a.slug === slug);
     view = area ? <div className="pt-20"><AreaPage area={area} services={data.services} settings={data.settings} navigate={navigate} /></div> : <HomePage data={data} navigate={navigate} />;
   } else {

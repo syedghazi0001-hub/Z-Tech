@@ -1,11 +1,18 @@
-import React, { useState } from 'react';
-import { Phone, MessageCircle, Menu, X, ShieldCheck, Instagram } from 'lucide-react';
-import Logo from './Logo.jsx';
-import { buildWaLink } from '../lib/api.js';
+import React, { useEffect, useState } from 'react';
+import { Menu, X } from 'lucide-react';
 
-export default function Header({ settings, navigate }) {
+export default function Header({ settings, navigate, isHome }) {
   const [open, setOpen] = useState(false);
-  const waHref = buildWaLink(settings.whatsapp_raw, `Hello ${settings.company_name}, I need technical maintenance service in Dubai.`);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const solid = !isHome || scrolled;
 
   const jumpSection = (id) => {
     setOpen(false);
@@ -15,69 +22,87 @@ export default function Header({ settings, navigate }) {
     }, 80);
   };
 
+  const goBook = () => {
+    setOpen(false);
+    navigate('/');
+    setTimeout(() => {
+      document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' });
+    }, 80);
+  };
+
   return (
-    <div className="sticky top-0 z-50">
-      <div className="bg-[#071326] text-white border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between text-xs sm:text-[13px]">
-          <div className="flex items-center gap-2 font-medium">
-            <span className="w-2 h-2 rounded-full bg-sky-400" />
-            <span>{settings.topbar_text}</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <a href={settings.instagram_url} target="_blank" rel="noreferrer" className="hidden sm:inline-flex items-center gap-1.5 text-slate-300 hover:text-sky-300">
-              <Instagram className="w-3.5 h-3.5" />
-              @zhexperts
-            </a>
-            <a href={`tel:+${settings.phone_raw}`} className="inline-flex items-center gap-1.5 font-semibold text-sky-300 hover:text-sky-200">
-              <Phone className="w-3.5 h-3.5" />
-              {settings.phone_display}
-            </a>
-          </div>
+    <header className="fixed top-0 left-0 right-0 z-50 px-3 sm:px-6 lg:px-10 pt-3 sm:pt-5 pointer-events-none">
+      <div
+        className={`pointer-events-auto max-w-6xl mx-auto h-14 sm:h-16 px-4 sm:px-6 rounded-full flex items-center justify-between gap-4 transition-all duration-300 ${
+          solid
+            ? 'bg-white/92 backdrop-blur-xl border border-slate-200/90 shadow-lg shadow-slate-900/8 text-[#0C1B33]'
+            : 'bg-white/25 backdrop-blur-xl border border-white/45 shadow-[0_8px_32px_rgba(0,0,0,0.12)] text-[#0C1B33]'
+        }`}
+      >
+        <button type="button" onClick={() => navigate('/')} className="flex items-center gap-2.5 shrink-0 text-left">
+          <svg width="26" height="22" viewBox="0 0 28 24" fill="none" aria-hidden="true">
+            <path d="M2 5H13L3.5 19H13" stroke="#111827" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M16 5V19M25 5V19M16 12H25" stroke="#111827" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="font-display font-bold text-sm sm:text-[16px] tracking-tight text-[#111827] whitespace-nowrap">
+            {settings.company_name || 'ZH Technical Expert'}
+          </span>
+        </button>
+
+        <nav
+          className={`hidden md:flex items-center gap-6 lg:gap-8 text-[14px] font-medium transition-colors ${
+            solid ? 'text-slate-700' : 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]'
+          }`}
+        >
+          <button type="button" onClick={() => jumpSection('services')} className="hover:opacity-75 transition-opacity">Services</button>
+          <button type="button" onClick={() => jumpSection('why-us')} className="hover:opacity-75 transition-opacity">Why Us</button>
+          <button type="button" onClick={() => jumpSection('areas')} className="hover:opacity-75 transition-opacity">Areas</button>
+          <button type="button" onClick={() => jumpSection('gallery')} className="hover:opacity-75 transition-opacity">Our Work</button>
+          <button type="button" onClick={() => jumpSection('faq')} className="hover:opacity-75 transition-opacity">FAQ</button>
+          <button type="button" onClick={() => navigate('/admin')} className="hover:opacity-75 transition-opacity opacity-85">Admin</button>
+        </nav>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={goBook}
+            className={`px-5 sm:px-6 h-10 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+              solid
+                ? 'bg-[#0C1B33] text-white hover:bg-[#173056] shadow-md'
+                : 'bg-[#F8F6F2] text-[#111827] hover:bg-white shadow-[0_2px_12px_rgba(255,255,255,0.45)]'
+            }`}
+          >
+            Book Now
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-label="Toggle menu"
+            className="md:hidden w-10 h-10 rounded-full bg-white/70 text-[#111827] flex items-center justify-center"
+          >
+            {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
       </div>
 
-      <header className="bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
-          <button type="button" onClick={() => navigate('/')} className="text-left">
-            <Logo />
+      {open && (
+        <div className="pointer-events-auto md:hidden max-w-6xl mx-auto mt-2 bg-white/95 backdrop-blur-xl rounded-2xl border border-slate-200 shadow-2xl p-3 space-y-1">
+          {[
+            ['services', 'Services'],
+            ['why-us', 'Why Us'],
+            ['areas', 'Areas'],
+            ['gallery', 'Our Work'],
+            ['faq', 'FAQ']
+          ].map(([id, label]) => (
+            <button key={id} type="button" onClick={() => jumpSection(id)} className="block w-full text-left px-4 py-2.5 rounded-xl font-semibold text-sm text-[#0C1B33] hover:bg-slate-100">
+              {label}
+            </button>
+          ))}
+          <button type="button" onClick={() => { setOpen(false); navigate('/admin'); }} className="block w-full text-left px-4 py-2.5 rounded-xl font-semibold text-sm text-sky-700 bg-sky-50">
+            Admin Panel
           </button>
-
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-semibold text-slate-700">
-            <button type="button" onClick={() => jumpSection('services')} className="hover:text-sky-600">Services</button>
-            <button type="button" onClick={() => jumpSection('why-us')} className="hover:text-sky-600">Why Us</button>
-            <button type="button" onClick={() => jumpSection('areas')} className="hover:text-sky-600">Areas</button>
-            <button type="button" onClick={() => jumpSection('gallery')} className="hover:text-sky-600">Our Work</button>
-            <button type="button" onClick={() => jumpSection('faq')} className="hover:text-sky-600">FAQ</button>
-            <button type="button" onClick={() => navigate('/admin')} className="inline-flex items-center gap-1 text-slate-500 hover:text-[#0C1B33]">
-              <ShieldCheck className="w-4 h-4 text-sky-600" />
-              Admin
-            </button>
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <a href={waHref} target="_blank" rel="noreferrer" className="btn-wa-3d px-4 sm:px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm inline-flex items-center gap-2">
-              <MessageCircle className="w-4 h-4" />
-              <span>WhatsApp</span>
-            </a>
-            <button type="button" onClick={() => setOpen((v) => !v)} aria-label="Menu" className="lg:hidden w-11 h-11 rounded-xl border border-slate-200 flex items-center justify-center text-[#0C1B33]">
-              {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
         </div>
-
-        {open && (
-          <div className="lg:hidden bg-white border-t border-slate-200 px-4 py-3 space-y-1 shadow-xl">
-            {['services', 'why-us', 'how-it-works', 'areas', 'gallery', 'faq', 'booking'].map((id) => (
-              <button key={id} type="button" onClick={() => jumpSection(id)} className="block w-full text-left px-3 py-2.5 rounded-lg font-semibold text-slate-800 hover:bg-slate-50 capitalize">
-                {id.replace('-', ' ')}
-              </button>
-            ))}
-            <button type="button" onClick={() => { setOpen(false); navigate('/admin'); }} className="block w-full text-left px-3 py-2.5 rounded-lg font-bold text-sky-700 bg-sky-50">
-              Admin Panel
-            </button>
-          </div>
-        )}
-      </header>
-    </div>
+      )}
+    </header>
   );
 }

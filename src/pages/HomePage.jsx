@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import {
-  ArrowRight, ShieldCheck, Users, Layers, Timer, Receipt, Award,
-  MapPin, ChevronRight, ChevronDown, MessageSquareQuote, ArrowUpRight, Sparkles
+  ArrowRight, MapPin, ChevronRight, ChevronDown, MessageSquareQuote, ArrowUpRight, Sparkles
 } from 'lucide-react';
 import Hero3D from '../components/Hero3D.jsx';
 import ServiceIcon from '../components/IconMap.jsx';
 import BeforeAfterSlider from '../components/BeforeAfterSlider.jsx';
+import HowItWorksStory from '../components/HowItWorksStory.jsx';
 import Reveal from '../components/Reveal.jsx';
 import SectionHeading from '../components/SectionHeading.jsx';
 
@@ -13,8 +13,10 @@ const GALLERY_ITEMS = [
   {
     id: 'renovation',
     title: 'Repainting & AC Vent Finish',
-    tag: 'Before / After Comparison',
+    tag: 'Before / After Pair',
     thumb: '/images/renovation-after.jpg',
+    beforeImg: '/images/renovation-before.jpg',
+    afterImg: '/images/renovation-after.jpg',
     isPair: true
   },
   {
@@ -56,13 +58,13 @@ export default function HomePage({ data, navigate }) {
   const more = services.filter((s) => !s.featured);
   const featuredLoop = [...featured, ...featured];
 
-  const whyCards = [
-    ['01', ShieldCheck, 'Licensed & Insured', 'Vetted specialists following Dubai safety standards for villas, apartments, and offices.'],
-    ['02', Users, 'Experienced Team', 'Dedicated AC, plumbing, electrical, and finishing crews equipped for first-visit fixes.'],
-    ['03', Layers, 'Premium Materials', 'Durable genuine spare parts, paints, and fittings suited to Dubai climate.'],
-    ['04', Timer, 'Always On Time', 'Clear arrival windows with live WhatsApp updates on every dispatch.'],
-    ['05', Receipt, 'Fair, Upfront Pricing', 'Clear written estimate after free inspection before any work begins.'],
-    ['06', Award, '100% Satisfaction', 'Spotless cleanup and final walkthrough approval before payment.']
+  const whyPoints = [
+    ['Licensed & Insured', 'Vetted crews working to Dubai safety standards across villas, apartments, and commercial spaces.'],
+    ['Experienced Team', 'Dedicated AC, plumbing, electrical, and finishing specialists equipped for first-visit fixes.'],
+    ['Premium Materials', 'Genuine spare parts, washable paints, and fittings chosen for the UAE climate.'],
+    ['Always On Time', 'Clear arrival windows with direct WhatsApp updates on every dispatch.'],
+    ['Fair, Upfront Pricing', 'Written estimate delivered after a free site inspection — before work starts.'],
+    ['100% Satisfaction', 'Clean handover and final walkthrough approval before payment is collected.']
   ];
 
   return (
@@ -125,7 +127,6 @@ export default function HomePage({ data, navigate }) {
           </div>
         )}
 
-        {/* Specialist Services — Clean Modern Static Grid (NOT marquee) */}
         {more.length > 0 && (
           <Reveal variant="scale" className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 mt-16 pt-12 border-t border-slate-200">
             <div className="mb-8">
@@ -156,25 +157,26 @@ export default function HomePage({ data, navigate }) {
         )}
       </section>
 
-      {/* 3. WHY CHOOSE US — MODERN BENTO DARK SHOWCASE */}
-      <section id="why-us" className="py-20 sm:py-28 bg-gradient-to-br from-[#071326] via-[#0C1B33] to-[#0B2542] text-white relative overflow-hidden">
-        <div className="absolute -top-20 -right-20 w-96 h-96 rounded-full bg-sky-500/20 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-16 w-80 h-80 rounded-full bg-teal-500/15 blur-3xl pointer-events-none" />
-        <div className="relative max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-          <Reveal variant="left" className="mb-12">
+      {/* 3. WHY HOMEOWNERS CHOOSE US — ZERO AI-SLOP EDITORIAL ARCHITECTURE */}
+      <section id="why-us" className="py-20 sm:py-28 bg-[#0B172A] text-white">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
+          <Reveal variant="left" className="mb-14">
             <SectionHeading light>Why Homeowners Choose Us</SectionHeading>
           </Reveal>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {whyCards.map(([num, Icon, title, desc], idx) => (
-              <Reveal key={title} variant="up" delay={idx * 70}>
-                <div className="group h-full bg-white/[0.06] hover:bg-white/[0.11] backdrop-blur-md border border-white/15 hover:border-sky-400/50 rounded-3xl p-7 transition-all duration-300 relative overflow-hidden card-3d">
-                  <div className="absolute top-4 right-5 font-display font-extrabold text-5xl text-white/[0.06] group-hover:text-sky-400/15 transition-colors">{num}</div>
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-400 to-cyan-600 text-white flex items-center justify-center shadow-lg shadow-sky-500/25 mb-5">
-                    <Icon className="w-6 h-6" />
+          <div className="border-t border-white/15 divide-y divide-white/15">
+            {whyPoints.map(([title, desc], idx) => (
+              <Reveal key={title} variant="up" delay={idx * 50}>
+                <div className="group grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-8 py-6 sm:py-7 items-baseline hover:pl-2 transition-all duration-300">
+                  <div className="md:col-span-1 text-sm font-mono font-bold text-sky-400">
+                    0{idx + 1}
                   </div>
-                  <h3 className="font-display font-bold text-xl text-white">{title}</h3>
-                  <p className="mt-2.5 text-sm text-slate-300 leading-relaxed">{desc}</p>
+                  <h3 className="md:col-span-4 font-display font-bold text-xl sm:text-2xl text-white group-hover:text-sky-300 transition-colors">
+                    {title}
+                  </h3>
+                  <p className="md:col-span-7 text-sm sm:text-base text-slate-300 leading-relaxed">
+                    {desc}
+                  </p>
                 </div>
               </Reveal>
             ))}
@@ -182,34 +184,17 @@ export default function HomePage({ data, navigate }) {
         </div>
       </section>
 
-      {/* 4. HOW IT WORKS */}
+      {/* 4. HOW IT WORKS — COLORFUL 2D ANIMATED VECTOR STORY */}
       <section id="how-it-works" className="py-20 sm:py-28 bg-[#F4F7FB]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
-          <Reveal variant="up" className="mb-14">
-            <SectionHeading align="center">How It Works</SectionHeading>
+          <Reveal variant="up" className="mb-12">
+            <SectionHeading>How It Works</SectionHeading>
           </Reveal>
-          <div className="relative grid grid-cols-1 md:grid-cols-3 gap-8">
-            <svg className="hidden md:block absolute top-12 left-[18%] right-[18%] w-[64%] h-4 pointer-events-none" viewBox="0 0 600 20" fill="none">
-              <line x1="0" y1="10" x2="600" y2="10" stroke="#0EA5E9" strokeWidth="2.5" className="dash-flow" />
-            </svg>
-            {[
-              ['01', 'Message on WhatsApp', 'Share the issue and your Dubai location — our desk responds fast.', 'from-[#0C1B33] to-sky-700'],
-              ['02', 'Free Site Visit & Quote', 'Our technician inspects for free and provides a clear written price.', 'from-sky-500 to-cyan-500'],
-              ['03', 'Work Done, Pay After', 'We finish cleanly, test everything with you, and collect payment after approval.', 'from-[#0C1B33] to-teal-600']
-            ].map(([num, title, desc, grad], idx) => (
-              <Reveal key={num} variant="scale" delay={idx * 90}>
-                <div className="relative bg-white rounded-3xl p-8 border border-slate-200 shadow-sm text-center card-3d h-full">
-                  <div className={`w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br ${grad} text-white font-display font-extrabold text-2xl flex items-center justify-center shadow-lg mb-5`}>{num}</div>
-                  <h3 className="font-display font-bold text-xl text-[#0C1B33]">{title}</h3>
-                  <p className="mt-2.5 text-sm text-slate-600 leading-relaxed">{desc}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
+          <HowItWorksStory />
         </div>
       </section>
 
-      {/* 5. AREAS WE SERVE — HIGH-CONTRAST MODERN DUBAI MATRIX */}
+      {/* 5. AREAS WE SERVE — HIGH-CONTRAST DUBAI MATRIX */}
       <section id="areas" className="relative py-20 sm:py-28 bg-[#0C1B33] text-white overflow-hidden">
         <img src="/images/dubai-marina.jpg" alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover opacity-18" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#071326]/95 via-[#0C1B33]/90 to-[#0C1B33]/85" />
@@ -253,7 +238,7 @@ export default function HomePage({ data, navigate }) {
         </div>
       </section>
 
-      {/* 6. OUR RECENT WORK — CLICKABLE GALLERY SWITCHER + BEFORE/AFTER */}
+      {/* 6. OUR RECENT WORK — CLICKABLE SWITCHER (Cloudinary Before/After Pair Ready) */}
       <section id="gallery" className="py-20 sm:py-28 bg-[#F4F7FB]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
           <Reveal variant="up" className="mb-10">
@@ -273,12 +258,15 @@ export default function HomePage({ data, navigate }) {
                       onClick={() => setActiveGallery(GALLERY_ITEMS[0])}
                       className="absolute bottom-4 right-4 px-4 py-2 rounded-full bg-[#0C1B33]/90 hover:bg-sky-600 text-white text-xs font-bold shadow-lg cursor-pointer"
                     >
-                      Back to Before / After
+                      Open Before / After Pair
                     </button>
                   </div>
-                  <div className="px-6 py-4 flex items-center justify-between">
-                    <div className="font-display font-bold text-[#0C1B33] text-base">{activeGallery.title}</div>
-                    <span className="text-xs font-bold text-sky-700">{activeGallery.tag}</span>
+                  <div className="px-6 py-4 flex items-center justify-between gap-4">
+                    <div>
+                      <div className="font-display font-bold text-[#0C1B33] text-base">{activeGallery.title}</div>
+                      <div className="text-xs text-slate-500">Upload Before & After photos in Admin when Cloudinary is connected</div>
+                    </div>
+                    <span className="text-xs font-bold text-sky-700 shrink-0">{activeGallery.tag}</span>
                   </div>
                 </div>
               )}
@@ -310,7 +298,7 @@ export default function HomePage({ data, navigate }) {
         </div>
       </section>
 
-      {/* 7. REVIEWS (Google Review Ready Slots — Zero Fake Ratings) */}
+      {/* 7. REVIEWS */}
       <section className="py-20 bg-white border-y border-slate-200">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12">
           <Reveal variant="up" className="mb-10">

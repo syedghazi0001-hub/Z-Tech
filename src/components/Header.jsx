@@ -32,7 +32,7 @@ export default function Header({ settings, navigate, isHome }) {
       <div
         className={`pointer-events-auto max-w-6xl mx-auto h-14 sm:h-16 px-4 sm:px-6 rounded-full flex items-center justify-between gap-4 transition-all duration-300 ${
           solid
-            ? 'bg-white/94 backdrop-blur-xl border border-slate-200/90 shadow-lg shadow-slate-900/8 text-[#0C1B33]'
+            ? 'bg-white/95 backdrop-blur-xl border border-slate-200 shadow-lg shadow-slate-900/15 text-[#0C1B33]'
             : 'bg-white/25 backdrop-blur-xl border border-white/45 shadow-[0_8px_32px_rgba(0,0,0,0.12)] text-[#0C1B33]'
         }`}
       >
@@ -51,12 +51,12 @@ export default function Header({ settings, navigate, isHome }) {
             solid ? 'text-slate-700' : 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]'
           }`}
         >
-          <button type="button" onClick={() => jumpSection('services')} className="hover:opacity-75 transition-opacity">Services</button>
-          <button type="button" onClick={() => jumpSection('why-us')} className="hover:opacity-75 transition-opacity">Why Us</button>
-          <button type="button" onClick={() => jumpSection('areas')} className="hover:opacity-75 transition-opacity">Areas</button>
-          <button type="button" onClick={() => jumpSection('gallery')} className="hover:opacity-75 transition-opacity">Our Work</button>
-          <button type="button" onClick={() => jumpSection('faq')} className="hover:opacity-75 transition-opacity">FAQ</button>
-          <button type="button" onClick={() => navigate('/admin')} className="hover:opacity-75 transition-opacity opacity-85">Admin</button>
+          <button type="button" onClick={() => jumpSection('services')} className="hover:text-sky-600 transition-colors">Services</button>
+          <button type="button" onClick={() => jumpSection('why-us')} className="hover:text-sky-600 transition-colors">Why Us</button>
+          <button type="button" onClick={() => jumpSection('areas')} className="hover:text-sky-600 transition-colors">Areas</button>
+          <button type="button" onClick={() => jumpSection('gallery')} className="hover:text-sky-600 transition-colors">Our Work</button>
+          <button type="button" onClick={() => jumpSection('faq')} className="hover:text-sky-600 transition-colors">FAQ</button>
+          <button type="button" onClick={() => navigate('/admin')} className="hover:text-sky-600 transition-colors opacity-85">Admin</button>
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -65,7 +65,7 @@ export default function Header({ settings, navigate, isHome }) {
             onClick={goBook}
             className={`px-5 sm:px-6 h-10 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
               solid
-                ? 'bg-[#0C1B33] text-white hover:bg-[#173056] shadow-md'
+                ? 'bg-[#0C1B33] text-white hover:bg-sky-600 shadow-md'
                 : 'bg-[#F8F6F2] text-[#111827] hover:bg-white shadow-[0_2px_12px_rgba(255,255,255,0.45)]'
             }`}
           >
@@ -75,7 +75,7 @@ export default function Header({ settings, navigate, isHome }) {
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-label="Toggle menu"
-            className="md:hidden w-10 h-10 rounded-full bg-white/70 text-[#111827] flex items-center justify-center"
+            className="md:hidden w-10 h-10 rounded-full bg-white/85 text-[#111827] flex items-center justify-center"
           >
             {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>

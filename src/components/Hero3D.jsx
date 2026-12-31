@@ -126,21 +126,12 @@ export default function Hero3D({ settings, navigate }) {
         />
       </picture>
 
-      {/* Translucent Liquid Water Tint Layer */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(12,27,51,0.34) 0%, rgba(14,116,144,0.22) 48%, rgba(7,19,38,0.68) 100%)"
-        }}
-      />
-
-      {/* Interactive 60fps Water Layers & Hover Pressure Ripples */}
+      {/* Real GPU WebGL Liquid Water Simulation bending the actual hero photo */}
       <WaterCanvas ref={waterRef} className="absolute inset-0 w-full h-full z-[1]" />
 
       {/* Brand-Matched Rich Atmospheric Gradient Overlay */}
       <div
-        className="absolute inset-0 pointer-events-none"
+        className="absolute inset-0 pointer-events-none z-[2]"
         style={{
           background:
             'linear-gradient(180deg, rgba(12,27,51,0.48) 0%, rgba(12,27,51,0.34) 45%, rgba(7,19,38,0.72) 100%)'
@@ -219,7 +210,7 @@ export default function Hero3D({ settings, navigate }) {
       )}
 
       {/* Bottom-right Authentic Credential Bullets (Desktop) */}
-      <div className="hidden lg:flex flex-col items-end gap-1.5 absolute right-6 lg:right-10 bottom-10 z-20">
+      <div className="hidden lg:flex flex-col items-end gap-1.5 absolute right-6 lg:right-10 bottom-44 z-20">
         {HERO_TRUST_POINTS.map(({ icon: Icon, text }) => (
           <div
             key={text}

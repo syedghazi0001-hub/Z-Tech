@@ -347,34 +347,62 @@ button:not(:disabled):active, a[href]:active {
   animation: msgFly 1.9s ease-in-out infinite alternate;
 }
 
-/* Decent Split Hero — Opposite-Scroll Vertical Photo Filmstrip */
-.hero-reel-mask {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%);
+/* Buoyant Floating Colorful 3D Hero Typography & Buttons */
+.hero-3d-colorful {
+  background: linear-gradient(
+    115deg,
+    #ffffff 0%,
+    #bae6fd 24%,
+    #38bdf8 48%,
+    #6ee7b7 72%,
+    #ffffff 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0 2px 0 rgba(7, 89, 133, 0.95))
+    drop-shadow(0 4px 0 rgba(12, 27, 51, 0.92))
+    drop-shadow(0 6px 0 rgba(7, 19, 38, 0.8))
+    drop-shadow(0 16px 26px rgba(7, 19, 38, 0.65));
+  animation: heroGradientShift 7s ease-in-out infinite;
 }
 
-@keyframes reelUp {
-  0% { transform: translateY(0); }
-  100% { transform: translateY(-50%); }
+@keyframes heroGradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
 }
 
-@keyframes reelDown {
-  0% { transform: translateY(-50%); }
-  100% { transform: translateY(0); }
+@keyframes buoyantA {
+  0%, 100% { transform: translate3d(0, 0px, 0) rotate(0deg); }
+  33% { transform: translate3d(3px, -7px, 0) rotate(-0.5deg); }
+  66% { transform: translate3d(-3px, 4px, 0) rotate(0.4deg); }
 }
 
-.animate-reelUp {
-  animation: reelUp 34s linear infinite;
-  will-change: transform;
+@keyframes buoyantB {
+  0%, 100% { transform: translate3d(0, 0px, 0) rotate(0deg); }
+  40% { transform: translate3d(-4px, -9px, 0) rotate(0.4deg); }
+  75% { transform: translate3d(3px, 3px, 0) rotate(-0.4deg); }
 }
 
-.animate-reelDown {
-  animation: reelDown 38s linear infinite;
-  will-change: transform;
+@keyframes buoyantC {
+  0%, 100% { transform: translate3d(0, 0px, 0); }
+  50% { transform: translate3d(0, -6px, 0); }
 }
+
+.hero-drift-1 { animation: buoyantA 6.2s ease-in-out infinite; will-change: transform; }
+.hero-drift-2 { animation: buoyantB 7.4s ease-in-out infinite; will-change: transform; }
+.hero-drift-3 { animation: buoyantC 5.2s ease-in-out 0.4s infinite; will-change: transform; }
+.hero-drift-4 { animation: buoyantA 8.1s ease-in-out 0.8s infinite; will-change: transform; }
+.hero-drift-btn-1 { animation: buoyantC 5.6s ease-in-out 0.2s infinite; will-change: transform; }
+.hero-drift-btn-2 { animation: buoyantC 6.1s ease-in-out 1.1s infinite; will-change: transform; }
+.hero-drift-strip { animation: buoyantC 7.5s ease-in-out 0.5s infinite; will-change: transform; }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-reelUp, .animate-reelDown {
+  .hero-3d-colorful,
+  .hero-drift-1, .hero-drift-2, .hero-drift-3, .hero-drift-4,
+  .hero-drift-btn-1, .hero-drift-btn-2, .hero-drift-strip {
     animation: none !important;
   }
 }

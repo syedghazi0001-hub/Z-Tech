@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ShieldCheck, CheckCircle2, ArrowRight } from 'lucide-react';
 import SectionHeading from '../components/SectionHeading.jsx';
-import { apiFetch } from '../lib/api.js';
+import {apiFetch, getLocalDateStr } from '../lib/api.js';
 
 export default function AmcPage({ plans = [], areas = [], navigate }) {
   const [selectedPlan, setSelectedPlan] = useState(plans[1]?.name || plans[0]?.name || 'Annual Maintenance Plan');

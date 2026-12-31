@@ -193,7 +193,7 @@ export default function App() {
   } else if (loc.pathname.startsWith('/service/')) {
     const slug = loc.pathname.replace('/service/', '').split('/')[0];
     const svc = data.services.find((s) => s.slug === slug);
-    view = svc ? <div className="pt-20"><ServicePage service={svc} areas={data.areas} settings={data.settings} navigate={navigate} /></div> : <HomePage data={data} navigate={navigate} />;
+    view = svc ? <div className="pt-20"><ServicePage service={svc} services={data.services} areas={data.areas} settings={data.settings} navigate={navigate} /></div> : <HomePage data={data} navigate={navigate} />;
   } else if (loc.pathname.startsWith('/area/')) {
     const slug = loc.pathname.replace('/area/', '').split('/')[0];
     const area = data.areas.find((a) => a.slug === slug);

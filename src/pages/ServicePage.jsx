@@ -3,8 +3,9 @@ import { ArrowLeft, MessageCircle, CheckCircle2, Tag, AlertCircle, ChevronDown, 
 import { buildWaLink } from '../lib/api.js';
 import Reveal from '../components/Reveal.jsx';
 import SectionHeading from '../components/SectionHeading.jsx';
+import BookingForm from '../components/BookingForm.jsx';
 
-export default function ServicePage({ service, areas, settings, navigate }) {
+export default function ServicePage({ service, services = [], areas = [], settings = {}, navigate }) {
   const [openFaq, setOpenFaq] = useState(0);
   if (!service) return null;
   const waHref = buildWaLink(settings.whatsapp_raw, `Hello ${settings.company_name}, I need *${service.name}* in Dubai. Please share a free site visit slot.`);
@@ -31,9 +32,12 @@ export default function ServicePage({ service, areas, settings, navigate }) {
                   <MessageCircle className="w-4 h-4" />
                   WhatsApp {service.name}
                 </a>
-                <button type="button" onClick={() => navigate(`/book?service=${encodeURIComponent(service.name)}`)} className="px-7 py-4 rounded-full bg-white text-[#0C1B33] font-bold text-sm hover:bg-sky-50 shadow-xl cursor-pointer">
-                  Book Free Site Visit
-                </button>
+                <div className="relative">
+                  <span className="animate-radiate absolute inset-0 rounded-full pointer-events-none" />
+                  <button type="button" onClick={() => navigate(`/book?service=${encodeURIComponent(service.name)}&category=${encodeURIComponent(service.category_slug || '')}`)} className="relative btn-talk w-full px-7 py-4 rounded-full bg-white text-[#0C1B33] font-extrabold text-sm hover:bg-sky-50 shadow-xl cursor-pointer">
+                    Book {service.name}
+                  </button>
+                </div>
               </div>
             </Reveal>
             <Reveal variant="right" className="lg:col-span-5">
@@ -91,7 +95,25 @@ export default function ServicePage({ service, areas, settings, navigate }) {
             )}
           </div>
 
-          <Reveal variant="right" className="lg:col-span-4 space-y-6">
+          <Reveal variant="right" className="lg:col-span-4 space-y-6 lg:sticky lg:top-24 self-start">
+            <div className="form-3d bg-white rounded-3xl p-5 sm:p-6">
+              <div className="mb-4">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-[10px] font-extrabold uppercase tracking-wider mb-2">
+                  Instant Booking
+                </span>
+                <h3 className="font-display font-extrabold text-lg text-[#0C1B33] leading-snug">
+                  Book {service.name}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">Free inspection & written quote across Dubai.</p>
+              </div>
+              <BookingForm
+                services={services.length ? services : [service]}
+                areas={areas}
+                prefillService={service.name}
+                navigate={navigate}
+              />
+            </div>
+
             <div className="p-6 rounded-3xl bg-[#0C1B33] text-white shadow-xl">
               <h3 className="font-display font-bold text-lg mb-4 flex items-center gap-2">
                 <MapPin className="w-5 h-5 text-sky-400" />

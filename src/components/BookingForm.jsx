@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Send, CheckCircle2, MessageCircle, Lock, Database } from 'lucide-react';
-import { apiFetch } from '../lib/api.js';
+import { apiFetch, getLocalDateStr } from '../lib/api.js';
 
 function makeIdemKey() {
   try {

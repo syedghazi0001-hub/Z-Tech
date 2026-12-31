@@ -56,7 +56,6 @@ export default function BookPage({
   const [altPhone, setAltPhone] = useState('');
   const [date, setDate] = useState(() => getLocalDateStr(0));
 
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [step, result]);
   const [issue, setIssue] = useState('');
   const [website, setWebsite] = useState('');
 
@@ -65,6 +64,8 @@ export default function BookPage({
   const [err, setErr] = useState('');
   const [cooldown, setCooldown] = useState(0);
   const [result, setResult] = useState(null);
+
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [step, result]);
 
   const filteredList = useMemo(() => {
     const base = svcQuery.trim()

@@ -99,18 +99,18 @@ export default function Hero3D({ settings, navigate }) {
 
   return (
     <section className="relative w-full min-h-[100svh] flex items-center justify-center overflow-hidden bg-[#0C1B33]">
-      {/* Separate Vertical Hero Image for Mobile */}
-      <img
-        src="/images/hero-mobile.jpg"
-        alt="ZH Technical Expert technician servicing AC in a luxury Dubai apartment"
-        className="md:hidden absolute inset-0 w-full h-full object-cover object-center scale-[1.01]"
-      />
-      {/* Horizontal Split Hero Image for Desktop */}
-      <img
-        src="/images/hero-split.jpg"
-        alt="ZH Technical Expert AC and plumbing technicians working in a luxury Dubai apartment"
-        className="hidden md:block absolute inset-0 w-full h-full object-cover object-center"
-      />
+      {/* Single Responsive Picture — mobile downloads ONLY mobile image, desktop ONLY desktop image */}
+      <picture className="absolute inset-0 w-full h-full block">
+        <source media="(max-width: 767px)" srcSet="/images/hero-mobile.jpg" />
+        <img
+          src="/images/hero-split.jpg"
+          alt="ZH Technical Expert AC and plumbing technicians working in a luxury Dubai apartment"
+          fetchPriority="high"
+          decoding="sync"
+          loading="eager"
+          className="w-full h-full object-cover object-center"
+        />
+      </picture>
 
       {/* Brand-Matched Rich Atmospheric Gradient Overlay */}
       <div

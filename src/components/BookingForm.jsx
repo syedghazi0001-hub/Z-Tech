@@ -10,7 +10,7 @@ function makeIdemKey() {
 }
 
 export default function BookingForm({ services, areas, prefillService = '', prefillArea = '', navigate }) {
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateStr(0);
   const [form, setForm] = useState({
     name: '',
     phone: '',

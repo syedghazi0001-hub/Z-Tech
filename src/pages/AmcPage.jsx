@@ -11,7 +11,7 @@ export default function AmcPage({ plans = [], areas = [], navigate }) {
     alt_phone: '',
     area: areas[0]?.name || 'Dubai Marina',
     address: '',
-    preferred_date: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+    preferred_date: getLocalDateStr(0),
     issue: ''
   });
   const [busy, setBusy] = useState(false);

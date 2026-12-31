@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import Header from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
 import MobileStickyBar from './components/MobileStickyBar.jsx';
@@ -68,25 +68,20 @@ export default function App() {
     return FALLBACK;
   });
 
-  const loadBootstrap = async (force = false) => {
+  const versionRef = useRef(0);
+
+  const loadBootstrap = async (force = false, versionHint = 0) => {
     try {
-      if (!force) {
-        const cachedRaw = sessionStorage.getItem(BOOTSTRAP_CACHE_KEY);
-        if (cachedRaw) {
-          const cached = JSON.parse(cachedRaw);
-          if (cached?.ts && Date.now() - cached.ts < 60 * 1000 && cached?.data?.settings) {
-            setData(normalizeBootstrap(cached.data));
-            return;
-          }
-        }
-      }
-      const res = await apiFetch('/api/bootstrap');
+      const url = versionHint ? `/api/bootstrap?v=${versionHint}` : `/api/bootstrap${force ? `?t=${Date.now()}` : ''}`;
+      const res = await apiFetch(url);
       if (res?.settings) {
+        const nextVer = Number(res.data_version) || 1;
+        versionRef.current = nextVer;
         const normalized = normalizeBootstrap(res);
         setData(normalized);
         try {
           sessionStorage.setItem(BOOTSTRAP_CACHE_KEY, JSON.stringify({
-            version: Number(res.data_version) || 1,
+            version: nextVer,
             ts: Date.now(),
             data: res
           }));
@@ -97,11 +92,41 @@ export default function App() {
     }
   };
 
+  const checkLiveState = async () => {
+    if (document.visibilityState !== 'visible') return;
+    try {
+      const s = await apiFetch('/api/state');
+      const serverVer = Number(s?.data_version) || 0;
+      if (serverVer && serverVer !== versionRef.current) {
+        await loadBootstrap(true, serverVer);
+      }
+    } catch {}
+  };
+
   useEffect(() => {
-    loadBootstrap();
+    try {
+      const cachedRaw = sessionStorage.getItem(BOOTSTRAP_CACHE_KEY);
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw);
+        versionRef.current = Number(cached?.version) || 0;
+      }
+    } catch {}
+
+    loadBootstrap(false, versionRef.current);
+
     const onPop = () => setLoc({ pathname: window.location.pathname || '/', search: window.location.search || '' });
+    const onFocusOrVis = () => { if (document.visibilityState === 'visible') checkLiveState(); };
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    window.addEventListener('focus', onFocusOrVis);
+    document.addEventListener('visibilitychange', onFocusOrVis);
+    const syncTimer = setInterval(checkLiveState, 10000);
+
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('focus', onFocusOrVis);
+      document.removeEventListener('visibilitychange', onFocusOrVis);
+      clearInterval(syncTimer);
+    };
   }, []);
 
   const navigate = (to) => {

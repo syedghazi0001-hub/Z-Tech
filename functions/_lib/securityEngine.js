@@ -43,10 +43,8 @@ export function isValidCalendarDate(dateStr) {
 }
 
 export function isPastDate(dateStr) {
-  const now = new Date();
-  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const [y, m, d] = dateStr.split('-').map(Number);
-  return Date.UTC(y, m - 1, d) < todayUtc;
+  const yesterdayUtc = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  return dateStr < yesterdayUtc;
 }
 
 export function looksLikeSpam(text) {

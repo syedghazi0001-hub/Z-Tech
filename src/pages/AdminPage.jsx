@@ -1,10 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ShieldCheck, LogOut, RefreshCw, Download, Trash2, MessageCircle, Plus, Save,
   CalendarCheck2, Users, Wrench, MapPin, HelpCircle, Phone, FileText, Layers,
   PanelLeftClose, PanelLeftOpen, Menu, X, ExternalLink, Eye, Pencil, CheckCircle2, ClipboardList, Image as ImageIcon, Package
 } from 'lucide-react';
-import { apiFetch, buildWaLink } from '../lib/api.js';
+import { apiFetch, buildWaLink, getLocalDateStr } from '../lib/api.js';
 import ImageUploadField from '../components/ImageUploadField.jsx';
 
 const SIDEBAR_ITEMS = [
@@ -79,6 +79,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
   const [waEta, setWaEta] = useState('45 mins');
   const [waCustomText, setWaCustomText] = useState('');
   const [waAutoStatus, setWaAutoStatus] = useState(true);
+  const [waRecipient, setWaRecipient] = useState('primary');
 
   const [editor, setEditor] = useState(null); // { type: 'category'|'service'|'technician'|'amc'|'area'|'faq', data: {...}, isNew: bool }
 
@@ -123,6 +124,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
     setLastSynced(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
   };
 
+  const syncSigRef = useRef('');
   useEffect(() => {
     if (!auth.user) return;
     loadAll().catch(() => {});
@@ -130,25 +132,37 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
     const poll = async () => {
       if (!active || document.visibilityState !== 'visible') return;
       try {
-        const s = await apiFetch('/api/state');
-        const nextVer = Number(s?.data_version) || 0;
-        if (nextVer && nextVer !== liveVersion) {
-          setLiveVersion(nextVer);
-          if (liveVersion !== 0) loadAll().catch(() => {});
+        const s = await apiFetch('/api/admin/sync');
+        const sig = `${s?.data_version || 0}:${s?.booking_count || 0}:${s?.booking_updated_at || 0}`;
+        if (!syncSigRef.current) {
+          syncSigRef.current = sig;
+          setLiveVersion(Number(s?.data_version) || 0);
+        } else if (sig !== syncSigRef.current) {
+          syncSigRef.current = sig;
+          setLiveVersion(Number(s?.data_version) || 0);
+          loadAll().catch(() => {});
         }
       } catch {}
     };
-    const timer = setInterval(poll, 8000);
-    return () => { active = false; clearInterval(timer); };
-  }, [auth.user, liveVersion]);
+    const onFocusOrVis = () => { if (document.visibilityState === 'visible') poll(); };
+    window.addEventListener('focus', onFocusOrVis);
+    document.addEventListener('visibilitychange', onFocusOrVis);
+    const timer = setInterval(poll, 5000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocusOrVis);
+      document.removeEventListener('visibilitychange', onFocusOrVis);
+    };
+  }, [auth.user]);
 
   const activeTechs = useMemo(() => technicians.filter((t) => t.is_active !== 0), [technicians]);
   const catMap = useMemo(() => Object.fromEntries(categories.map((c) => [c.slug, c.name])), [categories]);
 
   const filteredBookings = useMemo(() => {
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const yestStr = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    const weekAgoStr = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+    const todayStr = getLocalDateStr(0);
+    const yestStr = getLocalDateStr(-1);
+    const weekAgoStr = getLocalDateStr(-7);
     const q = search.toLowerCase();
 
     return bookings.filter((b) => {
@@ -215,6 +229,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
     const defaultTechId = ranked[0]?.id ? String(ranked[0].id) : '';
     const defaultTpl = booking.status === 'assigned' ? 'on_the_way' : booking.status === 'completed' ? 'completed' : 'accepted';
     setWaModal(booking);
+    setWaRecipient(booking?.alt_phone ? 'alt' : 'primary');
     setWaTemplate(defaultTpl);
     setWaTechId(defaultTechId);
     setWaEta('45 mins');
@@ -352,7 +367,8 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
 
   const activeNav = SIDEBAR_ITEMS.find((i) => i.id === tab) || SIDEBAR_ITEMS[0];
   const rankedModalTechs = waModal ? getRankedTechsForBooking(waModal) : [];
-  const waHref = waModal ? buildWaLink(waModal.phone, waCustomText) : '#';
+  const waTargetPhone = waModal ? (waRecipient === 'alt' && waModal.alt_phone ? waModal.alt_phone : waModal.phone) : '';
+  const waHref = waModal ? buildWaLink(waTargetPhone, waCustomText) : '#';
 
   const renderSidebarNav = (compact = false) => (
     <nav className="flex-1 py-4 px-2.5 space-y-1 overflow-y-auto">
@@ -769,7 +785,7 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
                           <td className="px-4 py-3">
                             <div className="flex justify-end gap-2">
                               <button type="button" onClick={() => setViewBooking(b)} className="h-8 px-2.5 rounded-lg border border-slate-300 text-xs font-bold text-[#0C1B33] hover:bg-slate-100 inline-flex items-center gap-1 cursor-pointer"><Eye className="w-3.5 h-3.5" /> View</button>
-                              <button type="button" onClick={() => openWaDispatch(b)} className="h-8 px-2.5 rounded-lg bg-[#25D366] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"><MessageCircle className="w-3.5 h-3.5" /> Dispatch</button>
+                              <button type="button" onClick={() => openWaModal(b)} className="h-8 px-2.5 rounded-lg bg-[#25D366] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"><MessageCircle className="w-3.5 h-3.5" /> Dispatch</button>
                             </div>
                           </td>
                         </tr>
@@ -1078,6 +1094,15 @@ export default function AdminPage({ onRefreshPublic, navigate }) {
             </div>
             <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
               <div>
+                {waModal.alt_phone && (
+                  <div className="mb-3">
+                    <label className="block text-xs font-bold text-slate-600 mb-1.5">Send WhatsApp To</label>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => setWaRecipient('alt')} className={`flex-1 h-9 px-3 rounded-lg text-xs font-bold border cursor-pointer ${waRecipient === 'alt' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300'}`}>WhatsApp/Botim: {waModal.alt_phone}</button>
+                      <button type="button" onClick={() => setWaRecipient('primary')} className={`flex-1 h-9 px-3 rounded-lg text-xs font-bold border cursor-pointer ${waRecipient === 'primary' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-300'}`}>Phone: {waModal.phone}</button>
+                    </div>
+                  </div>
+                )}
                 <label className="block text-xs font-bold text-slate-600 mb-1.5">Message Template</label>
                 <div className="space-y-1.5">
                   {STATUS_TEMPLATES.map((tpl) => (

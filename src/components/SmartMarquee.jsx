@@ -209,8 +209,6 @@ export default function SmartMarquee({
     <div
       className="relative max-w-7xl mx-auto"
       aria-label={ariaLabel}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
     >
       <button
         type="button"
@@ -251,6 +249,11 @@ export default function SmartMarquee({
                 if (e.pointerType === 'mouse') {
                   pauseNow(true);
                   setActiveSafe(idx);
+                }
+              }}
+              onPointerLeave={(e) => {
+                if (e.pointerType === 'mouse') {
+                  resumeNow(0);
                 }
               }}
               className={`shrink-0 flex flex-col transition-transform duration-200 ease-out will-change-transform ${itemWidthCls} ${

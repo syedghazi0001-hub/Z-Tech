@@ -12,13 +12,16 @@ export function invalidateMemoryCache() {
 export async function getCoalescedBootstrap(env, request) {
   const now = Date.now();
   const edgeCache = typeof caches !== 'undefined' ? caches.default : null;
-  const cacheKey = new Request(new URL('/api/bootstrap', request.url).toString(), { method: 'GET' });
+  const reqUrl = new URL(request.url);
+  const cacheUrl = new URL('/api/bootstrap', reqUrl.origin);
+  if (reqUrl.searchParams.has('v')) cacheUrl.searchParams.set('v', reqUrl.searchParams.get('v'));
+  const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
 
   // 1. Check lightweight D1 data_version row ONLY if L1 TTL expired
   if (_memCache.payload && now < _memCache.expiresAt) {
     const etag = `W/"v${_memCache.version}"`;
     if (request.headers.get('If-None-Match') === etag) {
-      return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' } });
+      return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': 'public, max-age=15, s-maxage=30, stale-while-revalidate=600' } });
     }
     return buildCachedResponse(_memCache.payload, _memCache.version, 'L1-HIT');
   }
@@ -34,7 +37,7 @@ export async function getCoalescedBootstrap(env, request) {
         _memCache = { payload: bodyText, version: Number(parsed?.data_version) || 1, expiresAt: now + L1_TTL_MS };
         const etag = `W/"v${_memCache.version}"`;
         if (request.headers.get('If-None-Match') === etag) {
-          return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' } });
+          return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': 'public, max-age=15, s-maxage=30, stale-while-revalidate=600' } });
         }
         return buildCachedResponse(bodyText, _memCache.version, 'EDGE-HIT');
       } catch {
@@ -71,7 +74,7 @@ function buildCachedResponse(bodyText, version, cacheStatus) {
     status: 200,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
+      'Cache-Control': 'public, max-age=15, s-maxage=30, stale-while-revalidate=600',
       ETag: `W/"v${version}"`,
       'X-Cache-Status': cacheStatus,
       'X-Content-Type-Options': 'nosniff'

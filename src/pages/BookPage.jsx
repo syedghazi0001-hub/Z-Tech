@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   MapPin, LocateFixed, CheckCircle2, Phone, Search, X,
   Sparkles, Check, ArrowRight, ArrowLeft, PackagePlus, ShieldCheck, CalendarCheck2, Layers
 } from 'lucide-react';
-import { apiFetch, buildWaLink } from '../lib/api.js';
+import { apiFetch, buildWaLink, getLocalDateStr } from '../lib/api.js';
 import { findNearestDubaiArea } from '../lib/dubaiCoords.js';
 import { fuzzySearchServices } from '../lib/fuzzySearch.js';
 import ServiceIcon from '../components/IconMap.jsx';
@@ -54,7 +54,9 @@ export default function BookPage({
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [altPhone, setAltPhone] = useState('');
-  const [date, setDate] = useState(new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => getLocalDateStr(0));
+
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [step, result]);
   const [issue, setIssue] = useState('');
   const [website, setWebsite] = useState('');
 
@@ -243,6 +245,7 @@ export default function BookPage({
         })
       });
       setResult(res);
+      window.scrollTo({ top: 0, behavior: 'instant' });
     } catch (error) {
       if (error.status === 429 && error.retryAfterSec) {
         setCooldown(error.retryAfterSec);

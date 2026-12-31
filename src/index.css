@@ -285,3 +285,64 @@ button:not(:disabled):active, a[href]:active {
 .animate-softBlink {
   animation: softWaterGlow 2.8s ease-in-out infinite;
 }
+
+/* Walking Characters & Flying Message Keyframes (HowItWorksStory) */
+@keyframes techWalkIn {
+  0% { transform: translateX(62px); }
+  75%, 100% { transform: translateX(0px); }
+}
+.animate-techWalkIn {
+  animation: techWalkIn 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+
+@keyframes techInspectWalk {
+  0% { transform: translateX(-34px); }
+  60%, 100% { transform: translateX(8px); }
+}
+.animate-techInspectWalk {
+  animation: techInspectWalk 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes custMeet {
+  0% { transform: translateX(-28px); }
+  65%, 100% { transform: translateX(4px); }
+}
+.animate-custMeet {
+  animation: custMeet 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+
+@keyframes techMeet {
+  0% { transform: translateX(28px); }
+  65%, 100% { transform: translateX(-4px); }
+}
+.animate-techMeet {
+  animation: techMeet 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite alternate;
+}
+
+@keyframes legSwingL {
+  0%, 100% { transform: rotate(-9deg); }
+  50% { transform: rotate(9deg); }
+}
+@keyframes legSwingR {
+  0%, 100% { transform: rotate(9deg); }
+  50% { transform: rotate(-9deg); }
+}
+.animate-legSwingL {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: legSwingL 0.65s ease-in-out infinite;
+}
+.animate-legSwingR {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: legSwingR 0.65s ease-in-out infinite;
+}
+
+@keyframes msgFly {
+  0% { transform: translateX(-26px) scale(0.92); opacity: 0.7; }
+  45% { transform: translateX(18px) translateY(-6px) scale(1.03); opacity: 1; }
+  100% { transform: translateX(28px) translateY(-2px) scale(1); opacity: 0.95; }
+}
+.animate-msgFly {
+  animation: msgFly 1.9s ease-in-out infinite alternate;
+}

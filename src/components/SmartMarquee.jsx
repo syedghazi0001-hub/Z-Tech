@@ -212,7 +212,7 @@ export default function SmartMarquee({
     >
       <button
         type="button"
-        onClick={() => { pauseNow(true); selectCard(activeIdxRef.current - 1); }}
+        onClick={(e) => { e.stopPropagation(); pauseNow(false); selectCard(activeIdxRef.current - 1); resumeNow(1400); }}
         aria-label="Previous item"
         className="hidden md:flex btn-talk absolute -left-3 lg:-left-5 top-1/2 -translate-y-1/2 z-40 w-11 h-11 rounded-full bg-white hover:bg-[#0C1B33] text-[#0C1B33] hover:text-white border border-slate-200 shadow-lg items-center justify-center cursor-pointer"
       >
@@ -221,7 +221,7 @@ export default function SmartMarquee({
 
       <button
         type="button"
-        onClick={() => { pauseNow(true); selectCard(activeIdxRef.current + 1); }}
+        onClick={(e) => { e.stopPropagation(); pauseNow(false); selectCard(activeIdxRef.current + 1); resumeNow(1400); }}
         aria-label="Next item"
         className="hidden md:flex btn-talk absolute -right-3 lg:-right-5 top-1/2 -translate-y-1/2 z-40 w-11 h-11 rounded-full bg-white hover:bg-[#0C1B33] text-[#0C1B33] hover:text-white border border-slate-200 shadow-lg items-center justify-center cursor-pointer"
       >

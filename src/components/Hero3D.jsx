@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import WaterCanvas from './WaterCanvas.jsx';
 import { ShieldCheck, Clock, MapPin, Wrench, Award } from 'lucide-react';
 
 const SOCIAL_CONFIG = [
@@ -85,6 +86,15 @@ const HERO_TRUST_POINTS = [
 ];
 
 export default function Hero3D({ settings, navigate }) {
+  const waterRef = useRef(null);
+  const onWaterMove = (e) => {
+    if (e.target.closest('button, a')) return;
+    waterRef.current?.spawnRipple(e.clientX, e.clientY, 0.95);
+  };
+  const onWaterPress = (e) => {
+    if (e.target.closest('button, a')) return;
+    waterRef.current?.spawnRipple(e.clientX, e.clientY, 1.35);
+  };
   const shortSub =
     settings.hero_subtext && settings.hero_subtext.length <= 78
       ? settings.hero_subtext
@@ -98,7 +108,11 @@ export default function Hero3D({ settings, navigate }) {
   const headline = settings.hero_headline || 'One Call, We Do It All';
 
   return (
-    <section className="relative w-full min-h-[100svh] flex items-center justify-center overflow-hidden bg-[#0C1B33]">
+    <section
+      onPointerMove={onWaterMove}
+      onPointerDown={onWaterPress}
+      className="relative w-full min-h-[100svh] flex items-center justify-center overflow-hidden bg-[#0C1B33] cursor-crosshair"
+    >
       {/* Single Responsive Picture — mobile downloads ONLY mobile image, desktop ONLY desktop image */}
       <picture className="absolute inset-0 w-full h-full block">
         <source media="(max-width: 767px)" srcSet="/images/hero-mobile.jpg" />
@@ -111,6 +125,18 @@ export default function Hero3D({ settings, navigate }) {
           className="w-full h-full object-cover object-center"
         />
       </picture>
+
+      {/* Translucent Liquid Water Tint Layer */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(12,27,51,0.34) 0%, rgba(14,116,144,0.22) 48%, rgba(7,19,38,0.68) 100%)"
+        }}
+      />
+
+      {/* Interactive 60fps Water Layers & Hover Pressure Ripples */}
+      <WaterCanvas ref={waterRef} className="absolute inset-0 w-full h-full z-[1]" />
 
       {/* Brand-Matched Rich Atmospheric Gradient Overlay */}
       <div

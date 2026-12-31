@@ -69,6 +69,8 @@ export default function App() {
   });
 
   const versionRef = useRef(0);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const navTimerRef = useRef(null);
 
   const loadBootstrap = async (force = false, versionHint = 0) => {
     try {
@@ -130,11 +132,21 @@ export default function App() {
   }, []);
 
   const navigate = (to) => {
-    const [pathname, rawSearch] = to.split('?');
+    const [rawPath, rawSearch] = to.split('?');
+    const pathname = rawPath || '/';
     const search = rawSearch ? `?${rawSearch}` : '';
-    window.history.pushState({}, '', to);
-    setLoc({ pathname: pathname || '/', search });
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (pathname === loc.pathname && search === loc.search) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (navTimerRef.current) clearTimeout(navTimerRef.current);
+    setIsTransitioning(true);
+    navTimerRef.current = setTimeout(() => {
+      window.history.pushState({}, '', to);
+      setLoc({ pathname, search });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      requestAnimationFrame(() => setIsTransitioning(false));
+    }, 145);
   };
 
   const params = new URLSearchParams(loc.search);
@@ -205,7 +217,15 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <Header settings={data.settings} navigate={navigate} isHome={isHome} />
-      <main className="flex-1">{view}</main>
+      {isTransitioning && (
+        <div className="fixed top-0 inset-x-0 z-[100] h-[3px] bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400 animate-routeBar pointer-events-none" />
+      )}
+      <main
+        key={`${loc.pathname}${loc.search}`}
+        className={`flex-1 ${isTransitioning ? 'page-exit' : 'page-enter'}`}
+      >
+        {view}
+      </main>
       <Footer settings={data.settings} services={data.services} areas={data.areas} navigate={navigate} />
       <MobileStickyBar settings={data.settings} navigate={navigate} />
       <FloatingActions settings={data.settings} navigate={navigate} isBookPage={loc.pathname.startsWith('/book')} />

@@ -128,25 +128,47 @@ export default function Hero3D({ settings, navigate }) {
           </div>
         </div>
 
-        {/* Floating Colorful 3D Headline */}
-        <div className="hero-drift-2">
-          <h1
-            className="hero-3d-colorful font-display font-extrabold text-[40px] sm:text-6xl lg:text-[74px] leading-[1.06] tracking-[-0.03em]"
-            style={{ fontVariantNumeric: 'tabular-nums' }}
-          >
-            {headline}
-          </h1>
-        </div>
+        {/* Floating Colorful 3D Headline — every WORD floats independently */}
+        <h1
+          className="font-display font-extrabold text-[40px] sm:text-6xl lg:text-[74px] leading-[1.12] tracking-[-0.03em] flex flex-wrap items-center justify-center gap-x-[0.26em] gap-y-1"
+          style={{ fontVariantNumeric: 'tabular-nums' }}
+          aria-label={headline}
+        >
+          {headline.split(/\s+/).filter(Boolean).map((word, idx) => (
+            <span
+              key={`${word}-${idx}`}
+              className="hero-3d-colorful inline-block hero-word-float"
+              style={{
+                animationDuration: `${4.4 + (idx % 4) * 0.75}s, 7s`,
+                animationDelay: `${-(idx * 0.65)}s, ${-(idx * 0.5)}s`
+              }}
+            >
+              {word}
+            </span>
+          ))}
+        </h1>
 
         {/* Floating Vibrant Accent Bar */}
         <div className="hero-drift-3 mx-auto mt-4 w-28 sm:w-40 h-1.5 rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400 shadow-[0_6px_20px_rgba(56,189,248,0.55)]" />
 
-        {/* Gently Floating Subtext */}
-        <div className="hero-drift-4 mt-5 sm:mt-6">
-          <p className="text-[15px] sm:text-lg lg:text-xl font-semibold text-white/95 max-w-xl mx-auto leading-relaxed drop-shadow-[0_3px_14px_rgba(7,19,38,0.68)]">
-            {shortSub}
-          </p>
-        </div>
+        {/* Word-by-Word Gently Floating Subtext */}
+        <p
+          className="mt-5 sm:mt-6 text-[15px] sm:text-lg lg:text-xl font-semibold text-white/95 max-w-xl mx-auto leading-relaxed drop-shadow-[0_3px_14px_rgba(7,19,38,0.68)] flex flex-wrap items-center justify-center gap-x-[0.28em] gap-y-0.5"
+          aria-label={shortSub}
+        >
+          {shortSub.split(/\s+/).filter(Boolean).map((word, idx) => (
+            <span
+              key={`${word}-s-${idx}`}
+              className="inline-block hero-subword-float"
+              style={{
+                animationDuration: `${4.8 + (idx % 5) * 0.6}s`,
+                animationDelay: `${-(idx * 0.35)}s`
+              }}
+            >
+              {word}
+            </span>
+          ))}
+        </p>
 
         {/* Floating 3D Buttons */}
         <div className="mt-9 flex items-center justify-center gap-4 flex-wrap">

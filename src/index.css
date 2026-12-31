@@ -406,3 +406,64 @@ button:not(:disabled):active, a[href]:active {
     animation: none !important;
   }
 }
+
+/* Independent Word-by-Word Floating Typography */
+@keyframes wordBuoy {
+  0%, 100% { transform: translate3d(0, 0px, 0) rotate(0deg); }
+  25% { transform: translate3d(2px, -8px, 0) rotate(-1.2deg); }
+  50% { transform: translate3d(-2px, 3px, 0) rotate(0.9deg); }
+  75% { transform: translate3d(1px, -5px, 0) rotate(-0.5deg); }
+}
+
+@keyframes subWordBuoy {
+  0%, 100% { transform: translate3d(0, 0px, 0); }
+  50% { transform: translate3d(0, -4.5px, 0); }
+}
+
+.hero-word-float {
+  animation-name: wordBuoy, heroGradientShift;
+  animation-timing-function: ease-in-out, ease-in-out;
+  animation-iteration-count: infinite, infinite;
+  will-change: transform, background-position;
+}
+
+.hero-subword-float {
+  animation-name: subWordBuoy;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+/* Fast Silky Route Transitions */
+@keyframes pageEnterAnim {
+  0% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.992); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes routeBarSweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(0%); }
+}
+
+.page-enter {
+  animation: pageEnterAnim 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-exit {
+  opacity: 0;
+  transform: translate3d(0, -8px, 0) scale(0.994);
+  transition: opacity 0.14s ease-out, transform 0.14s ease-out;
+}
+
+.animate-routeBar {
+  animation: routeBarSweep 0.18s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-word-float, .hero-subword-float, .page-enter, .animate-routeBar {
+    animation: none !important;
+  }
+  .page-exit {
+    transition: none !important;
+  }
+}

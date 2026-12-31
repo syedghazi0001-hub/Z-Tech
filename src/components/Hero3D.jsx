@@ -1,5 +1,4 @@
-import React, { useRef } from 'react';
-import WaterCanvas from './WaterCanvas.jsx';
+import React from 'react';
 import { ShieldCheck, Clock, MapPin, Wrench, Award } from 'lucide-react';
 
 const SOCIAL_CONFIG = [
@@ -86,15 +85,6 @@ const HERO_TRUST_POINTS = [
 ];
 
 export default function Hero3D({ settings, navigate }) {
-  const waterRef = useRef(null);
-  const onWaterMove = (e) => {
-    if (e.target.closest('button, a')) return;
-    waterRef.current?.spawnRipple(e.clientX, e.clientY, 0.95);
-  };
-  const onWaterPress = (e) => {
-    if (e.target.closest('button, a')) return;
-    waterRef.current?.spawnRipple(e.clientX, e.clientY, 1.35);
-  };
   const shortSub =
     settings.hero_subtext && settings.hero_subtext.length <= 78
       ? settings.hero_subtext
@@ -108,12 +98,37 @@ export default function Hero3D({ settings, navigate }) {
   const headline = settings.hero_headline || 'One Call, We Do It All';
 
   return (
-    <section
-      onPointerMove={onWaterMove}
-      onPointerDown={onWaterPress}
-      className="relative w-full min-h-[100svh] flex items-center justify-center overflow-hidden bg-[#0C1B33] cursor-crosshair"
-    >
-      {/* Single Responsive Picture — mobile downloads ONLY mobile image, desktop ONLY desktop image */}
+    <section className="relative w-full min-h-[100svh] flex items-center justify-center overflow-hidden bg-[#0C1B33]">
+      {/* Hidden SVG Liquid Water Displacement Filter — applied ONLY to hero text, buttons & info boxes */}
+      <svg className="absolute w-0 h-0 pointer-events-none" aria-hidden="true">
+        <defs>
+          <filter id="hero-water-ripple" x="-6%" y="-12%" width="112%" height="124%">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.014 0.032"
+              numOctaves="2"
+              seed="4"
+              result="noise"
+            >
+              <animate
+                attributeName="baseFrequency"
+                dur="7s"
+                values="0.014 0.032;0.022 0.044;0.014 0.032"
+                repeatCount="indefinite"
+              />
+            </feTurbulence>
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="noise"
+              scale="2.2"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+        </defs>
+      </svg>
+
+      {/* Clean Crisp Background Photo — untouched & sharp */}
       <picture className="absolute inset-0 w-full h-full block">
         <source media="(max-width: 767px)" srcSet="/images/hero-mobile.jpg" />
         <img
@@ -126,44 +141,39 @@ export default function Hero3D({ settings, navigate }) {
         />
       </picture>
 
-      {/* Real GPU WebGL Liquid Water Simulation bending the actual hero photo */}
-      <WaterCanvas ref={waterRef} className="absolute inset-0 w-full h-full z-[1]" />
-
-      {/* Brand-Matched Rich Atmospheric Gradient Overlay */}
+      {/* Clean Atmospheric Gradient Overlay */}
       <div
-        className="absolute inset-0 pointer-events-none z-[2]"
+        className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'linear-gradient(180deg, rgba(12,27,51,0.48) 0%, rgba(12,27,51,0.34) 45%, rgba(7,19,38,0.72) 100%)'
+            'linear-gradient(180deg, rgba(12,27,51,0.48) 0%, rgba(12,27,51,0.34) 45%, rgba(7,19,38,0.74) 100%)'
         }}
       />
 
-      {/* Subtle Kinetic Ambient Sky Glow Behind Headline */}
+      {/* Subtle Ambient Glow Behind Headline */}
       <div
-        className="absolute top-[48%] left-1/2 w-[340px] sm:w-[620px] h-[220px] sm:h-[320px] rounded-full blur-[90px] pointer-events-none animate-heroGlow"
+        className="absolute top-[46%] left-1/2 w-[340px] sm:w-[620px] h-[220px] sm:h-[320px] rounded-full blur-[90px] pointer-events-none animate-heroGlow"
         style={{
-          background: 'radial-gradient(circle, rgba(56,189,248,0.38) 0%, rgba(12,27,51,0) 70%)'
+          background: 'radial-gradient(circle, rgba(56,189,248,0.34) 0%, rgba(12,27,51,0) 70%)'
         }}
       />
 
-      {/* Crisp Center Stage Content with Expressive Rounded Display Typography */}
-      <div className="relative z-10 text-center px-5 max-w-3xl mx-auto pt-12 pb-20 sm:pb-10">
+      {/* Center Stage Content with Continuous Liquid-Water Wave Effect */}
+      <div className="relative z-10 text-center px-5 max-w-3xl mx-auto pt-12 pb-28 sm:pb-24">
         <div className="animate-heroRise">
           <h1
-            className="font-display font-extrabold text-[38px] sm:text-5xl lg:text-[68px] leading-[1.05] tracking-[-0.03em] text-white drop-shadow-[0_6px_28px_rgba(7,19,38,0.55)]"
+            className="font-display font-extrabold text-[38px] sm:text-5xl lg:text-[68px] leading-[1.06] tracking-[-0.03em] drop-shadow-[0_6px_28px_rgba(7,19,38,0.58)] hero-water-text"
             style={{ fontVariantNumeric: 'tabular-nums' }}
           >
-            <span className="inline-block bg-gradient-to-b from-white via-white to-sky-100 bg-clip-text text-transparent">
-              {headline}
-            </span>
+            {headline}
           </h1>
 
-          {/* Smooth Kinetic Rounded Accent Curve */}
-          <div className="mx-auto mt-3.5 w-24 sm:w-32 h-1.5 rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400 shadow-[0_0_18px_rgba(56,189,248,0.65)]" />
+          {/* Smooth Flowing Water Accent Bar */}
+          <div className="mx-auto mt-3.5 w-28 sm:w-36 h-1.5 rounded-full hero-water-bar shadow-[0_0_18px_rgba(56,189,248,0.65)]" />
         </div>
 
         <p
-          className="mt-4 sm:mt-5 text-[15px] sm:text-lg font-medium text-white/95 max-w-xl mx-auto leading-relaxed drop-shadow-[0_2px_14px_rgba(0,0,0,0.5)] animate-heroRise"
+          className="mt-4 sm:mt-5 text-[15px] sm:text-lg font-medium text-white/95 max-w-xl mx-auto leading-relaxed drop-shadow-[0_2px_14px_rgba(0,0,0,0.55)] animate-heroRise hero-water-subtle"
           style={{ animationDelay: '120ms' }}
         >
           {shortSub}
@@ -176,23 +186,23 @@ export default function Hero3D({ settings, navigate }) {
           <button
             type="button"
             onClick={() => navigate('/book')}
-            className="px-7 sm:px-9 h-12 sm:h-[52px] rounded-full bg-white hover:bg-sky-50 text-[#0C1B33] font-extrabold text-sm sm:text-[15px] shadow-[0_0_32px_rgba(56,189,248,0.45),0_12px_28px_rgba(0,0,0,0.22)] transition-all duration-200 hover:-translate-y-0.5 micro-press focus-ring cursor-pointer"
+            className="hero-water-btn px-7 sm:px-9 h-12 sm:h-[52px] rounded-full bg-white text-[#0C1B33] font-extrabold text-sm sm:text-[15px] shadow-[0_12px_30px_rgba(14,165,233,0.32)] cursor-pointer"
           >
-            Book Now
+            <span className="relative z-10">Book Now</span>
           </button>
 
           <a
             href={`tel:+${settings.phone_raw}`}
-            className="px-7 sm:px-9 h-12 sm:h-[52px] rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-xl border border-white/50 text-white font-bold text-sm sm:text-[15px] inline-flex items-center justify-center shadow-[0_10px_28px_rgba(0,0,0,0.2)] transition-all duration-200 hover:-translate-y-0.5 micro-press focus-ring"
+            className="hero-water-btn-glass px-7 sm:px-9 h-12 sm:h-[52px] rounded-full bg-white/15 backdrop-blur-xl border border-white/45 text-white font-bold text-sm sm:text-[15px] inline-flex items-center justify-center shadow-[0_10px_28px_rgba(0,0,0,0.22)]"
           >
-            Call Now
+            <span className="relative z-10">Call Now</span>
           </a>
         </div>
       </div>
 
       {/* Bottom-left Dynamic Social Media Icons (Desktop/Tablet) */}
       {activeSocials.length > 0 && (
-        <div className="hidden sm:flex items-center gap-2.5 absolute left-6 lg:left-10 bottom-20 md:bottom-20 lg:bottom-10 z-20">
+        <div className="hidden xl:flex items-center gap-2.5 absolute left-8 bottom-24 z-20">
           {activeSocials.map((s) => (
             <a
               key={s.key}
@@ -201,7 +211,7 @@ export default function Hero3D({ settings, navigate }) {
               rel="noreferrer"
               aria-label={s.label}
               title={s.label}
-              className={`w-10 h-10 rounded-full bg-[#0C1B33]/55 backdrop-blur-md border border-white/30 text-white flex items-center justify-center transition-all duration-200 hover:-translate-y-1 hover:scale-105 micro-press focus-ring ${s.hover}`}
+              className={`hero-water-subtle w-10 h-10 rounded-xl bg-[#0C1B33]/55 backdrop-blur-md border border-white/25 text-white flex items-center justify-center transition-all duration-200 hover:-translate-y-1 ${s.hover}`}
             >
               {s.icon}
             </a>
@@ -209,22 +219,24 @@ export default function Hero3D({ settings, navigate }) {
         </div>
       )}
 
-      {/* Bottom-right Authentic Credential Bullets (Desktop) */}
-      <div className="hidden lg:flex flex-col items-end gap-1.5 absolute right-6 lg:right-10 bottom-44 z-20">
-        {HERO_TRUST_POINTS.map(({ icon: Icon, text }) => (
-          <div
-            key={text}
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0C1B33]/50 backdrop-blur-md border border-white/20 text-white/95 text-[11px] font-semibold tracking-wide transition-all duration-200 hover:bg-[#0C1B33]/80 hover:-translate-x-1"
-          >
-            <Icon className="w-3.5 h-3.5 text-sky-300 shrink-0" />
-            <span>{text}</span>
-          </div>
-        ))}
+      {/* Centered Bottom Architectural Info Boxes (Clean, Sharp, Zero AI-Clutter Pills!) */}
+      <div className="hidden md:flex absolute bottom-6 left-1/2 -translate-x-1/2 z-20 w-auto max-w-[calc(100vw-24rem)]">
+        <div className="hero-water-strip flex items-stretch divide-x divide-white/15 rounded-xl bg-[#071326]/65 backdrop-blur-xl border border-white/20 shadow-[0_12px_32px_rgba(0,0,0,0.28)] overflow-hidden">
+          {HERO_TRUST_POINTS.map(({ icon: Icon, text }) => (
+            <div
+              key={text}
+              className="px-4 lg:px-5 py-3 flex items-center gap-2 text-white/95 text-[11px] lg:text-xs font-semibold tracking-wide whitespace-nowrap hover:bg-white/10 transition-colors"
+            >
+              <Icon className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <span>{text}</span>
+            </div>
+          ))}
+        </div>
       </div>
 
-      {/* Mobile Bottom Social Row (positioned cleanly above compact floating buttons) */}
+      {/* Mobile Bottom Social Row */}
       {activeSocials.length > 0 && (
-        <div className="sm:hidden absolute inset-x-4 bottom-16 z-20 flex items-center justify-center gap-2.5">
+        <div className="md:hidden absolute inset-x-4 bottom-20 z-20 flex items-center justify-center gap-2.5">
           {activeSocials.map((s) => (
             <a
               key={s.key}
@@ -232,7 +244,7 @@ export default function Hero3D({ settings, navigate }) {
               target="_blank"
               rel="noreferrer"
               aria-label={s.label}
-              className="w-9 h-9 rounded-full bg-[#0C1B33]/55 backdrop-blur-md border border-white/30 text-white flex items-center justify-center active:scale-95 transition-transform"
+              className="w-9 h-9 rounded-xl bg-[#0C1B33]/60 backdrop-blur-md border border-white/25 text-white flex items-center justify-center active:scale-95 transition-transform"
             >
               {s.icon}
             </a>
